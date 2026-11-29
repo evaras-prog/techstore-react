@@ -10,8 +10,11 @@ import ProtectedRoute from "../components/ProtectedRoute";
 import AdminProductos from "./admin/AdminProductos";
 import AdminUsuarios from "./admin/AdminUsuarios";
 import AdminPedidos from "./admin/AdminPedidos";
+import { useAuth } from "../context/AuthContext";
 
 function Admin() {
+  const { usuario } = useAuth();
+  const esAdministrador = usuario?.tipo === "Administrador";
   return (
     <ProtectedRoute>
       <div className="container py-4">
@@ -32,12 +35,14 @@ function Admin() {
                 Productos
               </NavLink>
 
-              <NavLink
-                to="/admin/usuarios"
-                className="list-group-item list-group-item-action"
-              >
-                Usuarios
-              </NavLink>
+              {esAdministrador && (
+                  <NavLink
+                      to="/admin/usuarios"
+                      className="list-group-item list-group-item-action"
+                  >
+                    Usuarios
+                  </NavLink>
+              )}
 
               <NavLink
                 to="/admin/pedidos"
@@ -69,8 +74,12 @@ function Admin() {
               />
 
               <Route
-                path="usuarios"
-                element={<AdminUsuarios />}
+                  path="usuarios"
+                  element={
+                    <ProtectedRoute roles={["Administrador"]}>
+                      <AdminUsuarios />
+                    </ProtectedRoute>
+                  }
               />
 
               <Route

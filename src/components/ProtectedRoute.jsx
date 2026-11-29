@@ -1,14 +1,12 @@
 import { Navigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 
-function ProtectedRoute({ children }) {
+const ROLES_STAFF = ["Administrador", "Vendedor"];
+
+function ProtectedRoute({ children, roles = ROLES_STAFF }) {
   const { usuario } = useAuth();
 
-  const esStaff =
-    usuario &&
-    ["Administrador", "Vendedor"].includes(usuario.tipo);
-
-  if (!esStaff) {
+  if (!usuario || !roles.includes(usuario.tipo)) {
     return <Navigate to="/" replace />;
   }
 
