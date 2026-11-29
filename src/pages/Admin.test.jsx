@@ -12,6 +12,14 @@ vi.mock("../components/ProtectedRoute", () => ({
   default: ({ children }) => <>{children}</>,
 }));
 
+const sesion = vi.hoisted(() => ({
+  usuario: { tipo: "Administrador" },
+}));
+
+vi.mock("../context/AuthContext", () => ({
+  useAuth: () => ({ usuario: sesion.usuario }),
+}));
+
 vi.mock("./admin/AdminProductos", () => ({
   default: () => <div>Vista Productos Admin</div>,
 }));
@@ -82,5 +90,16 @@ describe("Admin", () => {
     expect(
       screen.getByText("Vista Pedidos Admin")
     ).toBeInTheDocument();
+  });
+
+  it("oculta el enlace Usuarios al vendedor", () => {
+    sesion.usuario = { tipo: "Vendedor" };
+    renderAdmin("/admin/productos");
+
+    expect(
+        screen.queryByRole("link", { name: /usuarios/i })
+    ).not.toBeInTheDocument();
+
+    sesion.usuario = { tipo: "Administrador" };
   });
 });
