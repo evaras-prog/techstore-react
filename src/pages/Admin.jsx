@@ -10,6 +10,8 @@ import ProtectedRoute from "../components/ProtectedRoute";
 import AdminProductos from "./admin/AdminProductos";
 import AdminUsuarios from "./admin/AdminUsuarios";
 import AdminPedidos from "./admin/AdminPedidos";
+import AdminProductoDetalle from "./admin/AdminProductoDetalle";
+import AdminPedidoDetalle from "./admin/AdminPedidoDetalle";
 import { useAuth } from "../context/AuthContext";
 
 function Admin() {
@@ -74,6 +76,11 @@ function Admin() {
               />
 
               <Route
+                path="productos/:codigo"
+                element={<AdminProductoDetalle />}
+              />
+
+              <Route
                   path="usuarios"
                   element={
                     <ProtectedRoute roles={["Administrador"]}>
@@ -85,6 +92,11 @@ function Admin() {
               <Route
                 path="pedidos"
                 element={<AdminPedidos />}
+              />
+
+              <Route
+                path="pedidos/:id"
+                element={<AdminPedidoDetalle />}
               />
 
             </Routes>

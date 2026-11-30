@@ -1,9 +1,9 @@
-import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { obtenerProductos } from '../data/productosService';
 import { useCarrito } from '../context/CarritoContext';
 import Carrusel from '../components/Carrusel';
 import ProductList from '../components/ProductList';
+import { useProductos } from '../hooks/useProductos';
+import EstadoCarga from '../components/EstadoCarga';
 
 const SLIDES = [
   {
@@ -30,12 +30,14 @@ const SLIDES = [
 ];
 
 function Home() {
-  const [productos] = useState(() => obtenerProductos());
+  const { productos, cargando, error } = useProductos();
   const { agregar } = useCarrito();
 
   const categorias = [...new Set(productos.map((p) => p.categoria))];
   const ofertas = productos.filter((p) => p.oferta).slice(0, 3);
   const destacados = productos.filter((p) => !p.oferta).slice(0, 3);
+
+  if (cargando || error) return <EstadoCarga error={error} />;
 
   return (
     <div className="container py-4">

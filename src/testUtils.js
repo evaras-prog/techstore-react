@@ -1,5 +1,7 @@
 import { vi } from "vitest";
 
+import { PRODUCTOS_BASE } from "./data/datos";
+
 const ROLES = {
     Administrador: "ADMIN",
     Vendedor: "VENDEDOR",
@@ -27,4 +29,21 @@ export function sembrarSesion(usuario) {
         email: usuario.correo ?? "",
         rol: ROLES[usuario.tipo],
     });
+}
+
+export const CATEGORIAS_DE_API = [
+    "Computación",
+    "Telefonía",
+    "Accesorios",
+    "Tablets",
+    "Monitores",
+].map((nombre, indice) => ({ id: indice + 1, nombre }));
+
+// Productos de ejemplo con el mismo formato que entrega la API.
+export function productosDeApi(productos = PRODUCTOS_BASE) {
+    return productos.map((producto, indice) => ({
+        ...producto,
+        id: indice + 1,
+        categoria: CATEGORIAS_DE_API.find((c) => c.nombre === producto.categoria),
+    }));
 }

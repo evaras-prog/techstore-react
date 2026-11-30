@@ -1,599 +1,375 @@
-import {
-  fireEvent,
-  render,
-  screen,
-} from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import {
-  beforeEach,
-  describe,
-  expect,
-  it,
-  vi,
-} from "vitest";
+import { MemoryRouter } from "react-router-dom";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import AdminProductos from "./AdminProductos";
+import { ApiError } from "../../data/apiClient";
 
-const {
-  mockObtenerProductos,
-  mockCrearProducto,
-  mockActualizarProducto,
-  mockEliminarProducto,
-} = vi.hoisted(() => ({
-  mockObtenerProductos: vi.fn(),
-  mockCrearProducto: vi.fn(),
-  mockActualizarProducto: vi.fn(),
-  mockEliminarProducto: vi.fn(),
+const api = vi.hoisted(() => ({
+  listarProductos: vi.fn(),
+  listarCategorias: vi.fn(),
+  crearProducto: vi.fn(),
+  actualizarProducto: vi.fn(),
+  eliminarProducto: vi.fn(),
 }));
 
-vi.mock("../../data/productosService", () => ({
-  obtenerProductos: mockObtenerProductos,
-  crearProducto: mockCrearProducto,
-  actualizarProducto: mockActualizarProducto,
-  eliminarProducto: mockEliminarProducto,
+const sesion = vi.hoisted(() => ({
+  usuario: { tipo: "Administrador" },
 }));
+
+vi.mock("../../data/catalogoApi", () => api);
+
+vi.mock("../../context/AuthContext", () => ({
+  useAuth: () => ({ usuario: sesion.usuario }),
+}));
+
+const CATEGORIAS = [
+  { id: 1, nombre: "Computación" },
+  { id: 3, nombre: "Accesorios" },
+];
 
 const PRODUCTO = {
+  id: 1,
   codigo: "TEC001",
   nombre: "Notebook Gamer",
   descripcion: "Notebook para juegos",
   precio: 899990,
   stock: 2,
   stockCritico: 3,
-  categoria: "Computadores",
+  categoria: "Computación",
+  categoriaId: 1,
   imagen: "/img/notebook.jpg",
   oferta: true,
   precioOferta: 799990,
 };
 
-function completarFormulario({
-  codigo = "TEC007",
-  nombre = "Mouse Gamer",
-  descripcion = "Mouse RGB",
-  precio = "29990",
-  stock = "10",
-  stockCritico = "2",
-  categoria = "Accesorios",
-  imagen = "/img/mouse.jpg",
-} = {}) {
-  fireEvent.change(
-    screen.getByLabelText("Código"),
-    {
-      target: { value: codigo },
-    }
+const PRODUCTO_NUEVO = {
+  codigo: "TEC007",
+  nombre: "Mouse Gamer",
+  descripcion: "Mouse RGB",
+  precio: 29990,
+  stock: 10,
+  stockCritico: 2,
+  categoriaId: "3",
+  imagen: "/img/mouse.jpg",
+  oferta: false,
+  precioOferta: 0,
+};
+
+// Dibuja la página y espera a que carguen las categorías.
+async function renderProductos() {
+  render(
+    <MemoryRouter>
+      <AdminProductos />
+    </MemoryRouter>
   );
 
-  fireEvent.change(
-    screen.getByLabelText("Nombre"),
-    {
-      target: { value: nombre },
-    }
-  );
+  await waitFor(() => expect(api.listarCategorias).toHaveBeenCalled());
 
-  fireEvent.change(
-    screen.getByLabelText("Descripción"),
-    {
-      target: { value: descripcion },
-    }
-  );
+  if (sesion.usuario.tipo === "Administrador") {
+    await screen.findByRole("option", { name: "Accesorios" });
+  }
+}
 
-  fireEvent.change(
-    screen.getByLabelText("Precio"),
-    {
-      target: { value: precio },
-    }
-  );
+function escribir(etiqueta, valor) {
+  fireEvent.change(screen.getByLabelText(etiqueta), {
+    target: { value: valor },
+  });
+}
 
-  fireEvent.change(
-    screen.getByLabelText("Stock"),
-    {
-      target: { value: stock },
-    }
-  );
+function completarFormulario({ precio = "29990", stock = "10" } = {}) {
+  escribir("Código", "tec007");
+  escribir("Nombre", "Mouse Gamer");
+  escribir("Descripción", "Mouse RGB");
+  escribir("Precio", precio);
+  escribir("Stock", stock);
+  escribir("Stock crítico", "2");
+  escribir("Categoría", "3");
+  escribir("Ruta de imagen", "/img/mouse.jpg");
+}
 
-  fireEvent.change(
-    screen.getByLabelText("Stock crítico"),
-    {
-      target: { value: stockCritico },
-    }
-  );
+function enviar(nombreBoton = /crear producto/i) {
+  const boton = screen.getByRole("button", { name: nombreBoton });
 
-  fireEvent.change(
-    screen.getByLabelText("Categoría"),
-    {
-      target: { value: categoria },
-    }
-  );
-
-  fireEvent.change(
-    screen.getByLabelText("Ruta de imagen"),
-    {
-      target: { value: imagen },
-    }
-  );
+  fireEvent.submit(boton.closest("form"));
 }
 
 describe("AdminProductos", () => {
   beforeEach(() => {
-    mockObtenerProductos.mockReset();
-    mockCrearProducto.mockReset();
-    mockActualizarProducto.mockReset();
-    mockEliminarProducto.mockReset();
+    vi.resetAllMocks();
+    sesion.usuario = { tipo: "Administrador" };
 
-    mockObtenerProductos.mockReturnValue([]);
+    api.listarProductos.mockResolvedValue([PRODUCTO]);
+    api.listarCategorias.mockResolvedValue(CATEGORIAS);
 
     vi.spyOn(window, "scrollTo").mockImplementation(() => {});
     vi.spyOn(window, "confirm").mockReturnValue(true);
   });
 
-  it("renderiza el formulario y la tabla de productos", () => {
-    mockObtenerProductos.mockReturnValue([PRODUCTO]);
-
-    render(<AdminProductos />);
+  it("muestra al administrador el formulario y la tabla de productos", async () => {
+    await renderProductos();
 
     expect(
-      screen.getByRole("heading", {
-        name: /gestión de productos/i,
-      })
+      screen.getByRole("heading", { name: /nuevo producto/i })
     ).toBeInTheDocument();
-
+    expect(await screen.findByText("TEC001")).toBeInTheDocument();
+    expect(screen.getByText("Notebook Gamer")).toBeInTheDocument();
+    expect(screen.getByText("Sí")).toBeInTheDocument();
     expect(
-      screen.getByRole("heading", {
-        name: /nuevo producto/i,
-      })
+      screen.getByText("2", { selector: ".badge.bg-danger" })
     ).toBeInTheDocument();
-
     expect(
-      screen.getByText("TEC001")
-    ).toBeInTheDocument();
+      screen.getByRole("link", { name: /ver detalle/i })
+    ).toHaveAttribute("href", "/admin/productos/TEC001");
+  });
 
-    expect(
-      screen.getByText("Notebook Gamer")
-    ).toBeInTheDocument();
+  it("muestra al vendedor la tabla en solo lectura", async () => {
+    sesion.usuario = { tipo: "Vendedor" };
 
-    expect(
-      screen.getByText("Computadores")
-    ).toBeInTheDocument();
+    await renderProductos();
 
+    expect(await screen.findByText("TEC001")).toBeInTheDocument();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Código")).not.toBeInTheDocument();
     expect(
-      screen.getByText("Sí")
-    ).toBeInTheDocument();
-
-    expect(
-      screen.getByText("2", {
-        selector: ".badge.bg-danger",
-      })
+      screen.getByRole("link", { name: /ver detalle/i })
     ).toBeInTheDocument();
   });
 
-  it("crea correctamente un producto", () => {
-    const nuevoProducto = {
-      codigo: "TEC007",
-      nombre: "Mouse Gamer",
-      descripcion: "Mouse RGB",
-      precio: 29990,
-      stock: 10,
-      stockCritico: 2,
-      categoria: "Accesorios",
-      imagen: "/img/mouse.jpg",
-      oferta: false,
-      precioOferta: 0,
-    };
+  it("muestra un error si no se pueden cargar los datos", async () => {
+    api.listarProductos.mockRejectedValue(new Error("sin conexión"));
 
-    mockObtenerProductos
-      .mockReturnValueOnce([])
-      .mockReturnValueOnce([nuevoProducto]);
+    render(
+      <MemoryRouter>
+        <AdminProductos />
+      </MemoryRouter>
+    );
 
-    render(<AdminProductos />);
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "No se pudieron cargar los datos."
+    );
+  });
+
+  it("crea un producto y vuelve a cargar el listado", async () => {
+    await renderProductos();
+    api.listarProductos.mockResolvedValue([
+      PRODUCTO,
+      { ...PRODUCTO_NUEVO, id: 7, categoria: "Accesorios" },
+    ]);
 
     completarFormulario();
-
-    const boton = screen.getByRole("button", {
-      name: /crear producto/i,
-    });
-
-    fireEvent.submit(boton.closest("form"));
+    enviar();
 
     expect(
-      mockCrearProducto
-    ).toHaveBeenCalledWith(nuevoProducto);
-
-    expect(
-      screen.getByText(
-        "Producto creado correctamente."
-      )
+      await screen.findByText("Producto creado correctamente.")
     ).toBeInTheDocument();
-
-    expect(
-      screen.getByText("Mouse Gamer")
-    ).toBeInTheDocument();
+    expect(api.crearProducto).toHaveBeenCalledWith(PRODUCTO_NUEVO);
+    expect(await screen.findByText("Mouse Gamer")).toBeInTheDocument();
   });
 
-  it("valida que el precio sea mayor a cero", () => {
-    render(<AdminProductos />);
+  it("valida que el precio sea mayor a cero", async () => {
+    await renderProductos();
 
-    completarFormulario({
-      precio: "0",
-    });
+    completarFormulario({ precio: "0" });
+    enviar();
 
-    const boton = screen.getByRole("button", {
-      name: /crear producto/i,
-    });
-
-    fireEvent.submit(boton.closest("form"));
-
-    expect(
-      screen.getByRole("alert")
-    ).toHaveTextContent(
+    expect(screen.getByRole("alert")).toHaveTextContent(
       "El precio debe ser mayor a 0."
     );
-
-    expect(
-      mockCrearProducto
-    ).not.toHaveBeenCalled();
+    expect(api.crearProducto).not.toHaveBeenCalled();
   });
 
-  it("valida que el stock no sea negativo", () => {
-    render(<AdminProductos />);
+  it("valida que el stock no sea negativo", async () => {
+    await renderProductos();
 
-    completarFormulario({
-      stock: "-1",
-    });
+    completarFormulario({ stock: "-1" });
+    enviar();
 
-    const boton = screen.getByRole("button", {
-      name: /crear producto/i,
-    });
-
-    fireEvent.submit(boton.closest("form"));
-
-    expect(
-      screen.getByRole("alert")
-    ).toHaveTextContent(
+    expect(screen.getByRole("alert")).toHaveTextContent(
       "El stock no puede ser negativo."
     );
-
-    expect(
-      mockCrearProducto
-    ).not.toHaveBeenCalled();
+    expect(api.crearProducto).not.toHaveBeenCalled();
   });
 
   it("valida el precio cuando el producto está en oferta", async () => {
     const user = userEvent.setup();
-
-    render(<AdminProductos />);
+    await renderProductos();
 
     completarFormulario();
+    await user.click(screen.getByLabelText("Producto en oferta"));
+    escribir("Precio oferta", "0");
+    enviar();
 
-    await user.click(
-      screen.getByLabelText("Producto en oferta")
-    );
-
-    expect(
-      screen.getByLabelText("Precio oferta")
-    ).toBeInTheDocument();
-
-    fireEvent.change(
-      screen.getByLabelText("Precio oferta"),
-      {
-        target: { value: "0" },
-      }
-    );
-
-    const boton = screen.getByRole("button", {
-      name: /crear producto/i,
-    });
-
-    fireEvent.submit(boton.closest("form"));
-
-    expect(
-      screen.getByRole("alert")
-    ).toHaveTextContent(
+    expect(screen.getByRole("alert")).toHaveTextContent(
       "Debes ingresar un precio de oferta válido."
     );
-
-    expect(
-      mockCrearProducto
-    ).not.toHaveBeenCalled();
+    expect(api.crearProducto).not.toHaveBeenCalled();
   });
 
-  it("crea correctamente un producto en oferta", async () => {
+  it("crea un producto en oferta", async () => {
     const user = userEvent.setup();
+    await renderProductos();
 
-    const productoOferta = {
-      codigo: "TEC007",
-      nombre: "Mouse Gamer",
-      descripcion: "Mouse RGB",
-      precio: 29990,
-      stock: 10,
-      stockCritico: 2,
-      categoria: "Accesorios",
-      imagen: "/img/mouse.jpg",
+    completarFormulario();
+    await user.click(screen.getByLabelText("Producto en oferta"));
+    escribir("Precio oferta", "19990");
+    enviar();
+
+    await screen.findByText("Producto creado correctamente.");
+    expect(api.crearProducto).toHaveBeenCalledWith({
+      ...PRODUCTO_NUEVO,
       oferta: true,
       precioOferta: 19990,
-    };
-
-    mockObtenerProductos
-      .mockReturnValueOnce([])
-      .mockReturnValueOnce([productoOferta]);
-
-    render(<AdminProductos />);
-
-    completarFormulario();
-
-    await user.click(
-      screen.getByLabelText("Producto en oferta")
-    );
-
-    fireEvent.change(
-      screen.getByLabelText("Precio oferta"),
-      {
-        target: { value: "19990" },
-      }
-    );
-
-    const boton = screen.getByRole("button", {
-      name: /crear producto/i,
     });
-
-    fireEvent.submit(boton.closest("form"));
-
-    expect(
-      mockCrearProducto
-    ).toHaveBeenCalledWith(productoOferta);
   });
 
-  it("muestra un error si falla la creación del producto", () => {
-    mockCrearProducto.mockImplementation(() => {
-      throw new Error("El producto ya existe");
-    });
-
-    render(<AdminProductos />);
+  it("muestra el mensaje de la API si el código está repetido", async () => {
+    api.crearProducto.mockRejectedValue(
+      new ApiError(409, "Ya existe un producto con el código TEC007", {})
+    );
+    await renderProductos();
 
     completarFormulario();
+    enviar();
 
-    const boton = screen.getByRole("button", {
-      name: /crear producto/i,
-    });
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Ya existe un producto con el código TEC007"
+    );
+  });
 
-    fireEvent.submit(boton.closest("form"));
+  it("muestra los detalles de validación que envía la API", async () => {
+    api.crearProducto.mockRejectedValue(
+      new ApiError(400, "Datos de entrada inválidos", {
+        precioOfertaValido: "El precio de oferta debe ser menor al precio",
+      })
+    );
+    await renderProductos();
 
-    expect(
-      screen.getByRole("alert")
-    ).toHaveTextContent(
-      "El producto ya existe"
+    completarFormulario();
+    enviar();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "El precio de oferta debe ser menor al precio"
     );
   });
 
   it("carga los datos de un producto al editar", async () => {
     const user = userEvent.setup();
+    await renderProductos();
 
-    mockObtenerProductos.mockReturnValue([PRODUCTO]);
-
-    render(<AdminProductos />);
-
-    await user.click(
-      screen.getByRole("button", {
-        name: /editar/i,
-      })
-    );
+    await user.click(await screen.findByRole("button", { name: /editar/i }));
 
     expect(
-      screen.getByRole("heading", {
-        name: /editar producto TEC001/i,
-      })
+      screen.getByRole("heading", { name: /editar producto TEC001/i })
     ).toBeInTheDocument();
-
-    expect(
-      screen.getByLabelText("Código")
-    ).toBeDisabled();
-
-    expect(
-      screen.getByLabelText("Código")
-    ).toHaveValue("TEC001");
-
-    expect(
-      screen.getByLabelText("Nombre")
-    ).toHaveValue("Notebook Gamer");
-
-    expect(
-      screen.getByLabelText("Producto en oferta")
-    ).toBeChecked();
-
-    expect(
-      screen.getByLabelText("Precio oferta")
-    ).toHaveValue(799990);
-
-    expect(
-      window.scrollTo
-    ).toHaveBeenCalled();
+    expect(screen.getByLabelText("Código")).toBeDisabled();
+    expect(screen.getByLabelText("Nombre")).toHaveValue("Notebook Gamer");
+    expect(screen.getByLabelText("Categoría")).toHaveValue("1");
+    expect(screen.getByLabelText("Producto en oferta")).toBeChecked();
+    expect(screen.getByLabelText("Precio oferta")).toHaveValue(799990);
+    expect(window.scrollTo).toHaveBeenCalled();
   });
 
-  it("actualiza correctamente un producto", async () => {
+  it("deja vacío el precio de oferta al editar un producto sin oferta", async () => {
     const user = userEvent.setup();
+    api.listarProductos.mockResolvedValue([
+      { ...PRODUCTO, oferta: false, precioOferta: 0 },
+    ]);
+    await renderProductos();
 
-    const productoActualizado = {
-      ...PRODUCTO,
-      nombre: "Notebook Gamer Pro",
-    };
+    await user.click(await screen.findByRole("button", { name: /editar/i }));
+    await user.click(screen.getByLabelText("Producto en oferta"));
 
-    mockObtenerProductos
-      .mockReturnValueOnce([PRODUCTO])
-      .mockReturnValueOnce([productoActualizado]);
-
-    render(<AdminProductos />);
-
-    await user.click(
-      screen.getByRole("button", {
-        name: /editar/i,
-      })
-    );
-
-    fireEvent.change(
-      screen.getByLabelText("Nombre"),
-      {
-        target: {
-          value: "Notebook Gamer Pro",
-        },
-      }
-    );
-
-    await user.click(
-      screen.getByRole("button", {
-        name: /guardar cambios/i,
-      })
-    );
-
-    expect(
-      mockActualizarProducto
-    ).toHaveBeenCalledWith(
-      "TEC001",
-      productoActualizado
-    );
-
-    expect(
-      screen.getByText(
-        "Producto actualizado correctamente."
-      )
-    ).toBeInTheDocument();
-
-    expect(
-      screen.getByText("Notebook Gamer Pro")
-    ).toBeInTheDocument();
+    expect(screen.getByLabelText("Precio oferta")).toHaveValue(null);
   });
 
-  it("cancela correctamente la edición", async () => {
+  it("actualiza un producto usando su id", async () => {
     const user = userEvent.setup();
+    await renderProductos();
 
-    mockObtenerProductos.mockReturnValue([PRODUCTO]);
+    await user.click(await screen.findByRole("button", { name: /editar/i }));
+    escribir("Nombre", "Notebook Gamer Pro");
+    enviar(/guardar cambios/i);
 
-    render(<AdminProductos />);
-
-    await user.click(
-      screen.getByRole("button", {
-        name: /editar/i,
+    expect(
+      await screen.findByText("Producto actualizado correctamente.")
+    ).toBeInTheDocument();
+    expect(api.actualizarProducto).toHaveBeenCalledWith(
+      1,
+      expect.objectContaining({
+        codigo: "TEC001",
+        nombre: "Notebook Gamer Pro",
+        categoriaId: "1",
       })
     );
+  });
+
+  it("cancela la edición y limpia el formulario", async () => {
+    const user = userEvent.setup();
+    await renderProductos();
+
+    await user.click(await screen.findByRole("button", { name: /editar/i }));
+    await user.click(screen.getByRole("button", { name: /cancelar/i }));
 
     expect(
-      screen.getByRole("button", {
-        name: /cancelar/i,
-      })
+      screen.getByRole("heading", { name: /nuevo producto/i })
     ).toBeInTheDocument();
-
-    await user.click(
-      screen.getByRole("button", {
-        name: /cancelar/i,
-      })
-    );
-
-    expect(
-      screen.getByRole("heading", {
-        name: /nuevo producto/i,
-      })
-    ).toBeInTheDocument();
-
-    expect(
-      screen.getByLabelText("Código")
-    ).not.toBeDisabled();
-
-    expect(
-      screen.getByLabelText("Código")
-    ).toHaveValue("");
+    expect(screen.getByLabelText("Código")).toHaveValue("");
   });
 
   it("no elimina un producto si se cancela la confirmación", async () => {
     const user = userEvent.setup();
-
-    mockObtenerProductos.mockReturnValue([PRODUCTO]);
-
     window.confirm.mockReturnValue(false);
+    await renderProductos();
 
-    render(<AdminProductos />);
+    await user.click(await screen.findByRole("button", { name: /eliminar/i }));
 
-    await user.click(
-      screen.getByRole("button", {
-        name: /eliminar/i,
-      })
-    );
-
-    expect(
-      window.confirm
-    ).toHaveBeenCalledWith(
+    expect(window.confirm).toHaveBeenCalledWith(
       "¿Deseas eliminar el producto Notebook Gamer?"
     );
-
-    expect(
-      mockEliminarProducto
-    ).not.toHaveBeenCalled();
+    expect(api.eliminarProducto).not.toHaveBeenCalled();
   });
 
-  it("elimina correctamente un producto confirmado", async () => {
+  it("elimina un producto confirmado", async () => {
     const user = userEvent.setup();
+    await renderProductos();
+    const boton = await screen.findByRole("button", { name: /eliminar/i });
+    api.listarProductos.mockResolvedValue([]);
 
-    mockObtenerProductos
-      .mockReturnValueOnce([PRODUCTO])
-      .mockReturnValueOnce([]);
-
-    window.confirm.mockReturnValue(true);
-
-    render(<AdminProductos />);
-
-    await user.click(
-      screen.getByRole("button", {
-        name: /eliminar/i,
-      })
-    );
+    await user.click(boton);
 
     expect(
-      mockEliminarProducto
-    ).toHaveBeenCalledWith("TEC001");
-
-    expect(
-      screen.getByText(
-        "Producto eliminado correctamente."
-      )
+      await screen.findByText("Producto eliminado correctamente.")
     ).toBeInTheDocument();
-
-    expect(
-      screen.queryByText("Notebook Gamer")
-    ).not.toBeInTheDocument();
+    expect(api.eliminarProducto).toHaveBeenCalledWith(1);
+    expect(screen.queryByText("Notebook Gamer")).not.toBeInTheDocument();
   });
 
-  it("al eliminar el producto que se estaba editando limpia el formulario", async () => {
+  it("limpia el formulario al eliminar el producto que se estaba editando", async () => {
     const user = userEvent.setup();
+    await renderProductos();
 
-    mockObtenerProductos
-      .mockReturnValueOnce([PRODUCTO])
-      .mockReturnValueOnce([]);
-
-    window.confirm.mockReturnValue(true);
-
-    render(<AdminProductos />);
-
-    await user.click(
-      screen.getByRole("button", {
-        name: /editar/i,
-      })
-    );
+    await user.click(await screen.findByRole("button", { name: /editar/i }));
+    await user.click(screen.getByRole("button", { name: /eliminar/i }));
 
     expect(
-      screen.getByLabelText("Código")
-    ).toBeDisabled();
-
-    await user.click(
-      screen.getByRole("button", {
-        name: /eliminar/i,
-      })
-    );
-
-    expect(
-      screen.getByRole("heading", {
-        name: /nuevo producto/i,
-      })
+      await screen.findByRole("heading", { name: /nuevo producto/i })
     ).toBeInTheDocument();
+    expect(screen.getByLabelText("Código")).toHaveValue("");
+  });
 
-    expect(
-      screen.getByLabelText("Código")
-    ).toHaveValue("");
+  it("muestra un error si la API no permite eliminar", async () => {
+    const user = userEvent.setup();
+    api.eliminarProducto.mockRejectedValue(
+      new ApiError(403, "No tienes permiso para esta operación")
+    );
+    await renderProductos();
+
+    await user.click(await screen.findByRole("button", { name: /eliminar/i }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "No tienes permiso para esta operación"
+    );
   });
 });

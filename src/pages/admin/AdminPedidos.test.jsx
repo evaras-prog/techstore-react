@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
 import {
   afterEach,
   beforeEach,
@@ -19,6 +20,14 @@ const {
   mockObtenerPedidos: vi.fn(),
   mockActualizarEstadoPedido: vi.fn(),
   mockEliminarPedido: vi.fn(),
+}));
+
+const sesion = vi.hoisted(() => ({
+  usuario: { tipo: "Administrador" },
+}));
+
+vi.mock("../../context/AuthContext", () => ({
+  useAuth: () => ({ usuario: sesion.usuario }),
 }));
 
 vi.mock("../../data/pedidosService", () => ({
@@ -47,9 +56,18 @@ const PEDIDO = {
   ],
 };
 
+function renderPedidos() {
+  return render(
+    <MemoryRouter>
+      <AdminPedidos />
+    </MemoryRouter>
+  );
+}
+
 describe("AdminPedidos", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    sesion.usuario = { tipo: "Administrador" };
 
     mockObtenerPedidos.mockReturnValue([]);
   });
@@ -61,7 +79,7 @@ describe("AdminPedidos", () => {
   it("muestra mensaje cuando no existen pedidos", () => {
     mockObtenerPedidos.mockReturnValue([]);
 
-    render(<AdminPedidos />);
+    renderPedidos();
 
     expect(
       screen.getByRole("heading", {
@@ -77,7 +95,7 @@ describe("AdminPedidos", () => {
   it("renderiza correctamente los pedidos registrados", () => {
     mockObtenerPedidos.mockReturnValue([PEDIDO]);
 
-    render(<AdminPedidos />);
+    renderPedidos();
 
     expect(
       screen.getByText("PED-001")
@@ -110,6 +128,32 @@ describe("AdminPedidos", () => {
     ).toBeInTheDocument();
   });
 
+  it("enlaza al detalle de cada pedido", () => {
+    mockObtenerPedidos.mockReturnValue([PEDIDO]);
+
+    renderPedidos();
+
+    expect(
+      screen.getByRole("link", { name: /ver detalle/i })
+    ).toHaveAttribute("href", "/admin/pedidos/PED-001");
+  });
+
+  it("muestra los pedidos al vendedor en solo lectura", () => {
+    sesion.usuario = { tipo: "Vendedor" };
+    mockObtenerPedidos.mockReturnValue([PEDIDO]);
+
+    renderPedidos();
+
+    expect(screen.getByText("Pagado")).toBeInTheDocument();
+    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /eliminar/i })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: /ver detalle/i })
+    ).toBeInTheDocument();
+  });
+
   it("actualiza correctamente el estado de un pedido", async () => {
     const user = userEvent.setup();
 
@@ -122,7 +166,7 @@ describe("AdminPedidos", () => {
       .mockReturnValueOnce([PEDIDO])
       .mockReturnValueOnce([pedidoActualizado]);
 
-    render(<AdminPedidos />);
+    renderPedidos();
 
     await user.selectOptions(
       screen.getByDisplayValue("Pagado"),
@@ -156,7 +200,7 @@ describe("AdminPedidos", () => {
       throw new Error("Pedido no encontrado");
     });
 
-    render(<AdminPedidos />);
+    renderPedidos();
 
     await user.selectOptions(
       screen.getByDisplayValue("Pagado"),
@@ -175,7 +219,7 @@ describe("AdminPedidos", () => {
 
     vi.spyOn(window, "confirm").mockReturnValue(false);
 
-    render(<AdminPedidos />);
+    renderPedidos();
 
     await user.click(
       screen.getByRole("button", {
@@ -203,7 +247,7 @@ describe("AdminPedidos", () => {
 
     vi.spyOn(window, "confirm").mockReturnValue(true);
 
-    render(<AdminPedidos />);
+    renderPedidos();
 
     await user.click(
       screen.getByRole("button", {
@@ -239,7 +283,7 @@ describe("AdminPedidos", () => {
       throw new Error("Pedido no encontrado");
     });
 
-    render(<AdminPedidos />);
+    renderPedidos();
 
     await user.click(
       screen.getByRole("button", {
