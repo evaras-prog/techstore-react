@@ -566,11 +566,11 @@ function AdminProductos() {
 
                 <td>
 
-                  <div className="d-flex gap-2">
+                  <div className="d-flex flex-column gap-1">
 
                     <Link
                       to={`/admin/productos/${producto.codigo}`}
-                      className="btn btn-info btn-sm"
+                      className="btn btn-info btn-sm text-nowrap"
                     >
                       Ver detalle
                     </Link>
