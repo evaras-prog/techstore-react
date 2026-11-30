@@ -50,6 +50,18 @@ describe('Navbar', () => {
     expect(screen.getByRole('link', { name: 'Admin' })).toBeInTheDocument();
   });
 
+  it('al vendedor solo le muestra el panel y el botón Salir', () => {
+    iniciarSesion({ nombre: 'Vendedor', tipo: 'Vendedor' });
+    renderNavbar();
+
+    expect(screen.getByRole('link', { name: 'Admin' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Salir' })).toBeInTheDocument();
+    ['Inicio', 'Productos', 'Ofertas', 'Blog', 'Contacto'].forEach((nombre) => {
+      expect(screen.queryByRole('link', { name: nombre })).not.toBeInTheDocument();
+    });
+    expect(screen.queryByRole('link', { name: /carrito/i })).not.toBeInTheDocument();
+  });
+
   it('muestra en el carrito la suma de las cantidades', () => {
     localStorage.setItem(
       'carrito',

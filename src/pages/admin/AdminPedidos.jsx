@@ -118,7 +118,7 @@ function AdminPedidos() {
 
         <div className="table-responsive">
 
-          <table className="table table-striped table-hover align-middle">
+          <table className="table table-sm table-striped table-hover align-middle small">
 
             <thead className="table-dark">
 
@@ -184,6 +184,7 @@ function AdminPedidos() {
                     {esAdministrador ? (
                       <select
                         className="form-select form-select-sm"
+                        style={{ minWidth: "9.5rem" }}
                         aria-label={`Estado del pedido ${pedido.id}`}
                         value={pedido.estado}
                         onChange={(event) =>
@@ -216,11 +217,11 @@ function AdminPedidos() {
 
                   <td>
 
-                    <div className="d-flex gap-2">
+                    <div className="d-flex flex-column gap-1">
 
                       <Link
                         to={`/admin/pedidos/${pedido.id}`}
-                        className="btn btn-info btn-sm"
+                        className="btn btn-info btn-sm text-nowrap"
                       >
                         Ver detalle
                       </Link>

@@ -6,6 +6,8 @@ function Navbar() {
   const { usuario, logout } = useAuth();
   const { cantidadTotal } = useCarrito();
   const esStaff = usuario && ['Administrador', 'Vendedor'].includes(usuario.tipo);
+  // El Vendedor no ve la tienda: solo su panel de productos y órdenes.
+  const esVendedor = usuario?.tipo === 'Vendedor';
 
   return (
     <nav className="navbar navbar-expand-lg navbar-dark bg-dark">
@@ -23,33 +25,37 @@ function Navbar() {
 
         <div className="collapse navbar-collapse" id="menuPrincipal">
           <ul className="navbar-nav ms-auto align-items-lg-center">
-            <li className="nav-item">
-              <NavLink className="nav-link" to="/">Inicio</NavLink>
-            </li>
-            <li className="nav-item">
-              <NavLink className="nav-link" to="/productos">Productos</NavLink>
-            </li>
-            <li className="nav-item">
-              <NavLink className="nav-link" to="/categorias">Categorías</NavLink>
-            </li>
-            <li className="nav-item">
-              <NavLink className="nav-link" to="/ofertas">Ofertas</NavLink>
-            </li>
-            <li className="nav-item">
-              <NavLink className="nav-link" to="/nosotros">Nosotros</NavLink>
-            </li>
-            <li className="nav-item">
-              <NavLink className="nav-link" to="/blog">Blog</NavLink>
-            </li>
-            <li className="nav-item">
-              <NavLink className="nav-link" to="/contacto">Contacto</NavLink>
-            </li>
-            <li className="nav-item">
-              <NavLink className="nav-link" to="/carrito">
-                Carrito
-                <span className="badge bg-primary ms-1">{cantidadTotal}</span>
-              </NavLink>
-            </li>
+            {!esVendedor && (
+              <>
+                <li className="nav-item">
+                  <NavLink className="nav-link" to="/">Inicio</NavLink>
+                </li>
+                <li className="nav-item">
+                  <NavLink className="nav-link" to="/productos">Productos</NavLink>
+                </li>
+                <li className="nav-item">
+                  <NavLink className="nav-link" to="/categorias">Categorías</NavLink>
+                </li>
+                <li className="nav-item">
+                  <NavLink className="nav-link" to="/ofertas">Ofertas</NavLink>
+                </li>
+                <li className="nav-item">
+                  <NavLink className="nav-link" to="/nosotros">Nosotros</NavLink>
+                </li>
+                <li className="nav-item">
+                  <NavLink className="nav-link" to="/blog">Blog</NavLink>
+                </li>
+                <li className="nav-item">
+                  <NavLink className="nav-link" to="/contacto">Contacto</NavLink>
+                </li>
+                <li className="nav-item">
+                  <NavLink className="nav-link" to="/carrito">
+                    Carrito
+                    <span className="badge bg-primary ms-1">{cantidadTotal}</span>
+                  </NavLink>
+                </li>
+              </>
+            )}
 
             {usuario ? (
               <>
