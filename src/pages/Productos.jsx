@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { obtenerProductos } from '../data/productosService';
 import ProductList from '../components/ProductList';
 import FiltroProductos from '../components/FiltroProductos';
 import { useCarrito } from '../context/CarritoContext';
+import { useProductos } from '../hooks/useProductos';
+import EstadoCarga from '../components/EstadoCarga';
 
 function Productos() {
-    const [productos] = useState(() => obtenerProductos());
+    const { productos, cargando, error } = useProductos();
     const [busqueda, setBusqueda] = useState('');
     const [categoria, setCategoria] = useState('Todas');
     const { agregar } = useCarrito();
@@ -17,6 +18,8 @@ function Productos() {
       const coincideCategoria = categoria === 'Todas' || p.categoria === categoria;
       return coincideTexto && coincideCategoria;
     });
+
+    if (cargando || error) return <EstadoCarga error={error} />;
 
     return (
     <div className="container py-4">

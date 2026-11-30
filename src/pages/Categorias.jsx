@@ -1,13 +1,15 @@
-import { useState } from 'react';
-import { obtenerProductos } from '../data/productosService';
 import ProductList from '../components/ProductList';
 import { useCarrito } from '../context/CarritoContext';
+import { useProductos } from '../hooks/useProductos';
+import EstadoCarga from '../components/EstadoCarga';
 
 function Categorias() {
-  const [productos] = useState(() => obtenerProductos());
+  const { productos, cargando, error } = useProductos();
   const { agregar } = useCarrito();
 
   const categorias = [...new Set(productos.map((p) => p.categoria))];
+
+  if (cargando || error) return <EstadoCarga error={error} />;
 
   return (
     <div className="container py-4">

@@ -1,12 +1,16 @@
 import { useParams, Link } from 'react-router-dom';
-import { obtenerProductoPorCodigo } from '../data/productosService';
 import { formatoCLP } from '../data/datos';
 import { useCarrito } from '../context/CarritoContext';
+import { useProductos } from '../hooks/useProductos';
+import EstadoCarga from '../components/EstadoCarga';
 
 function Detalle() {
   const { codigo } = useParams();
   const { agregar } = useCarrito();
-  const producto = obtenerProductoPorCodigo(codigo);
+  const { productos, cargando, error } = useProductos();
+  const producto = productos.find((p) => p.codigo === codigo);
+
+  if (cargando || error) return <EstadoCarga error={error} />;
 
   if (!producto) {
     return (
