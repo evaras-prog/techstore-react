@@ -1,13 +1,15 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import {
-  obtenerProductos,
+  listarProductos,
+  listarCategorias,
   crearProducto,
   actualizarProducto,
   eliminarProducto,
-} from "../../data/productosService";
+} from "../../data/catalogoApi";
 
 import { formatoCLP } from "../../data/datos";
+import { useAuth } from "../../context/AuthContext";
 
 const PRODUCTO_INICIAL = {
   codigo: "",
@@ -16,16 +18,34 @@ const PRODUCTO_INICIAL = {
   precio: "",
   stock: "",
   stockCritico: "",
-  categoria: "",
+  categoriaId: "",
   imagen: "",
   oferta: false,
   precioOferta: "",
 };
 
+// Si la API detalla los campos inválidos, se muestran esos mensajes.
+function mensajeDeError(error) {
+  const detalles = Object.values(error.detalles ?? {});
+  return detalles.length > 0 ? detalles.join(" ") : error.message;
+}
+
 function AdminProductos() {
-  const [productos, setProductos] = useState(
-    () => obtenerProductos()
-  );
+  const { usuario } = useAuth();
+  const esAdministrador = usuario?.tipo === "Administrador";
+
+  const [productos, setProductos] = useState([]);
+  const [categorias, setCategorias] = useState([]);
+  const [errorCarga, setErrorCarga] = useState("");
+
+  useEffect(() => {
+    Promise.all([listarProductos(), listarCategorias()])
+        .then(([listaProductos, listaCategorias]) => {
+          setProductos(listaProductos);
+          setCategorias(listaCategorias);
+        })
+        .catch(() => setErrorCarga("No se pudieron cargar los datos."));
+  }, []);
 
   const [formulario, setFormulario] = useState(
     PRODUCTO_INICIAL
@@ -59,7 +79,7 @@ function AdminProductos() {
       precio: String(producto.precio),
       stock: String(producto.stock),
       stockCritico: String(producto.stockCritico),
-      categoria: producto.categoria,
+      categoriaId: String(producto.categoriaId),
       imagen: producto.imagen,
       oferta: producto.oferta,
       precioOferta: producto.precioOferta
@@ -84,7 +104,7 @@ function AdminProductos() {
     setMensaje("");
   }
 
-  function handleEliminar(producto) {
+  async function handleEliminar(producto) {
     const confirmar = window.confirm(
       `¿Deseas eliminar el producto ${producto.nombre}?`
     );
@@ -93,20 +113,25 @@ function AdminProductos() {
       return;
     }
 
-    eliminarProducto(producto.codigo);
-
-    setProductos(obtenerProductos());
-
-    if (codigoEdicion === producto.codigo) {
-      setCodigoEdicion(null);
-      setFormulario(PRODUCTO_INICIAL);
-    }
-
     setError("");
-    setMensaje("Producto eliminado correctamente.");
+    setMensaje("");
+
+    try {
+      await eliminarProducto(producto.id);
+      setProductos(await listarProductos());
+
+      if (codigoEdicion === producto.codigo) {
+        setCodigoEdicion(null);
+        setFormulario(PRODUCTO_INICIAL);
+      }
+
+      setMensaje("Producto eliminado correctamente.");
+    } catch (error) {
+      setError(mensajeDeError(error));
+    }
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
 
     setError("");
@@ -124,7 +149,6 @@ function AdminProductos() {
       stockCritico: Number(
         formulario.stockCritico
       ),
-      categoria: formulario.categoria.trim(),
       imagen: formulario.imagen.trim(),
       oferta: formulario.oferta,
       precioOferta: formulario.oferta
@@ -157,28 +181,19 @@ function AdminProductos() {
 
     try {
       if (codigoEdicion) {
-        actualizarProducto(
-          codigoEdicion,
-          nuevoProducto
-        );
-
-        setMensaje(
-          "Producto actualizado correctamente."
-        );
+        const original = productos.find((p) => p.codigo === codigoEdicion);
+        await actualizarProducto(original.id, nuevoProducto);
+        setMensaje("Producto actualizado correctamente.");
       } else {
-        crearProducto(nuevoProducto);
-
-        setMensaje(
-          "Producto creado correctamente."
-        );
+        await crearProducto(nuevoProducto);
+        setMensaje("Producto creado correctamente.");
       }
 
-      setProductos(obtenerProductos());
+      setProductos(await listarProductos());
       setFormulario(PRODUCTO_INICIAL);
       setCodigoEdicion(null);
-
     } catch (error) {
-      setError(error.message);
+      setError(mensajeDeError(error));
     }
   }
 
@@ -193,6 +208,13 @@ function AdminProductos() {
         Administración de productos de TechStore.
       </p>
 
+      {errorCarga && (
+        <div className="alert alert-danger" role="alert">
+          {errorCarga}
+        </div>
+      )}
+
+      {esAdministrador && (
       <div className="card mb-4">
 
         <div className="card-body">
@@ -338,21 +360,27 @@ function AdminProductos() {
               <div className="col-12 col-md-6 mb-3">
 
                 <label
-                  htmlFor="categoria"
+                  htmlFor="categoriaId"
                   className="form-label"
                 >
                   Categoría
                 </label>
 
-                <input
-                  id="categoria"
-                  name="categoria"
-                  className="form-control"
-                  value={formulario.categoria}
+                <select
+                  id="categoriaId"
+                  name="categoriaId"
+                  className="form-select"
+                  value={formulario.categoriaId}
                   onChange={handleChange}
-                  placeholder="Ej: Accesorios"
                   required
-                />
+                >
+                  <option value="">Selecciona una categoría</option>
+                  {categorias.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.nombre}
+                    </option>
+                  ))}
+                </select>
 
               </div>
 
@@ -471,6 +499,7 @@ function AdminProductos() {
         </div>
 
       </div>
+      )}
 
       <div className="table-responsive">
 
@@ -486,7 +515,7 @@ function AdminProductos() {
               <th>Stock</th>
               <th>Stock crítico</th>
               <th>Oferta</th>
-              <th>Acciones</th>
+              {esAdministrador && <th>Acciones</th>}
             </tr>
 
           </thead>
@@ -534,6 +563,7 @@ function AdminProductos() {
                   )}
                 </td>
 
+                {esAdministrador && (
                 <td>
 
                   <div className="d-flex gap-2">
@@ -561,6 +591,7 @@ function AdminProductos() {
                   </div>
 
                 </td>
+                )}
 
               </tr>
 
