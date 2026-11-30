@@ -32,6 +32,14 @@ vi.mock("./admin/AdminPedidos", () => ({
   default: () => <div>Vista Pedidos Admin</div>,
 }));
 
+vi.mock("./admin/AdminProductoDetalle", () => ({
+  default: () => <div>Vista Detalle Producto</div>,
+}));
+
+vi.mock("./admin/AdminPedidoDetalle", () => ({
+  default: () => <div>Vista Detalle Pedido</div>,
+}));
+
 function renderAdmin(ruta) {
   render(
     <MemoryRouter initialEntries={[ruta]}>
@@ -89,6 +97,22 @@ describe("Admin", () => {
 
     expect(
       screen.getByText("Vista Pedidos Admin")
+    ).toBeInTheDocument();
+  });
+
+  it("muestra el detalle de un producto", () => {
+    renderAdmin("/admin/productos/TEC001");
+
+    expect(
+      screen.getByText("Vista Detalle Producto")
+    ).toBeInTheDocument();
+  });
+
+  it("muestra el detalle de un pedido", () => {
+    renderAdmin("/admin/pedidos/PED-001");
+
+    expect(
+      screen.getByText("Vista Detalle Pedido")
     ).toBeInTheDocument();
   });
 

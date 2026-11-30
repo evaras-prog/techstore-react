@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 
 import {
   obtenerPedidos,
@@ -7,6 +8,7 @@ import {
 } from "../../data/pedidosService";
 
 import { formatoCLP } from "../../data/datos";
+import { useAuth } from "../../context/AuthContext";
 
 const ESTADOS_PEDIDO = [
   "Pagado",
@@ -16,6 +18,9 @@ const ESTADOS_PEDIDO = [
 ];
 
 function AdminPedidos() {
+  const { usuario } = useAuth();
+  const esAdministrador = usuario?.tipo === "Administrador";
+
   const [pedidos, setPedidos] = useState(
     () => obtenerPedidos()
   );
@@ -176,43 +181,63 @@ function AdminPedidos() {
 
                   <td>
 
-                    <select
-                      className="form-select form-select-sm"
-                      value={pedido.estado}
-                      onChange={(event) =>
-                        handleEstado(
-                          pedido,
-                          event.target.value
-                        )
-                      }
-                    >
+                    {esAdministrador ? (
+                      <select
+                        className="form-select form-select-sm"
+                        aria-label={`Estado del pedido ${pedido.id}`}
+                        value={pedido.estado}
+                        onChange={(event) =>
+                          handleEstado(
+                            pedido,
+                            event.target.value
+                          )
+                        }
+                      >
 
-                      {ESTADOS_PEDIDO.map(
-                        (estado) => (
-                          <option
-                            key={estado}
-                            value={estado}
-                          >
-                            {estado}
-                          </option>
-                        )
-                      )}
+                        {ESTADOS_PEDIDO.map(
+                          (estado) => (
+                            <option
+                              key={estado}
+                              value={estado}
+                            >
+                              {estado}
+                            </option>
+                          )
+                        )}
 
-                    </select>
+                      </select>
+                    ) : (
+                      <span className="badge bg-secondary">
+                        {pedido.estado}
+                      </span>
+                    )}
 
                   </td>
 
                   <td>
 
-                    <button
-                      type="button"
-                      className="btn btn-danger btn-sm"
-                      onClick={() =>
-                        handleEliminar(pedido)
-                      }
-                    >
-                      Eliminar
-                    </button>
+                    <div className="d-flex gap-2">
+
+                      <Link
+                        to={`/admin/pedidos/${pedido.id}`}
+                        className="btn btn-info btn-sm"
+                      >
+                        Ver detalle
+                      </Link>
+
+                      {esAdministrador && (
+                        <button
+                          type="button"
+                          className="btn btn-danger btn-sm"
+                          onClick={() =>
+                            handleEliminar(pedido)
+                          }
+                        >
+                          Eliminar
+                        </button>
+                      )}
+
+                    </div>
 
                   </td>
 

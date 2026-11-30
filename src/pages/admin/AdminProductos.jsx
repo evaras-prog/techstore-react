@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 
 import {
   listarProductos,
@@ -515,7 +516,7 @@ function AdminProductos() {
               <th>Stock</th>
               <th>Stock crítico</th>
               <th>Oferta</th>
-              {esAdministrador && <th>Acciones</th>}
+              <th>Acciones</th>
             </tr>
 
           </thead>
@@ -563,35 +564,44 @@ function AdminProductos() {
                   )}
                 </td>
 
-                {esAdministrador && (
                 <td>
 
                   <div className="d-flex gap-2">
 
-                    <button
-                      type="button"
-                      className="btn btn-warning btn-sm"
-                      onClick={() =>
-                        handleEditar(producto)
-                      }
+                    <Link
+                      to={`/admin/productos/${producto.codigo}`}
+                      className="btn btn-info btn-sm"
                     >
-                      Editar
-                    </button>
+                      Ver detalle
+                    </Link>
 
-                    <button
-                      type="button"
-                      className="btn btn-danger btn-sm"
-                      onClick={() =>
-                        handleEliminar(producto)
-                      }
-                    >
-                      Eliminar
-                    </button>
+                    {esAdministrador && (
+                      <>
+                        <button
+                          type="button"
+                          className="btn btn-warning btn-sm"
+                          onClick={() =>
+                            handleEditar(producto)
+                          }
+                        >
+                          Editar
+                        </button>
+
+                        <button
+                          type="button"
+                          className="btn btn-danger btn-sm"
+                          onClick={() =>
+                            handleEliminar(producto)
+                          }
+                        >
+                          Eliminar
+                        </button>
+                      </>
+                    )}
 
                   </div>
 
                 </td>
-                )}
 
               </tr>
 
