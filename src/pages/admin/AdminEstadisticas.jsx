@@ -2,6 +2,8 @@ import { useState } from "react";
 
 import EstadoCarga from "../../components/EstadoCarga";
 import GraficoBarras from "../../components/GraficoBarras";
+import GraficoColumnas from "../../components/GraficoColumnas";
+import GraficoDona from "../../components/GraficoDona";
 import { formatoCLP } from "../../data/datos";
 import { obtenerPedidos } from "../../data/pedidosService";
 import {
@@ -11,6 +13,7 @@ import {
   productosPorCategoria,
   resumenVentas,
   stockPorProducto,
+  ventasPorDia,
 } from "../../data/estadisticas";
 import { useProductos } from "../../hooks/useProductos";
 
@@ -53,6 +56,14 @@ function AdminEstadisticas() {
       </div>
 
       <div className="row g-3">
+        <div className="col-12">
+          <GraficoColumnas
+            titulo="Ventas por día (últimos 7 días con pedidos)"
+            datos={ventasPorDia(pedidos)}
+            formato={formatoCLP}
+            mensajeVacio="No hay ventas por fecha para mostrar."
+          />
+        </div>
         <div className="col-12 col-lg-6">
           <GraficoBarras
             titulo="Productos más vendidos (unidades)"
@@ -61,10 +72,11 @@ function AdminEstadisticas() {
           />
         </div>
         <div className="col-12 col-lg-6">
-          <GraficoBarras
+          <GraficoDona
             titulo="Pedidos por estado"
             datos={pedidosPorEstado(pedidos)}
-            color="bg-info"
+            unidad="pedidos"
+            mensajeVacio="Todavía no hay pedidos."
           />
         </div>
       </div>

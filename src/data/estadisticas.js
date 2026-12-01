@@ -54,6 +54,29 @@ export function pedidosPorEstado(pedidos) {
   }));
 }
 
+// Total vendido en cada día con pedidos, del más antiguo al más reciente.
+export function ventasPorDia(pedidos, limite = 7) {
+  const porFecha = new Map();
+
+  pedidos
+    .filter((pedido) => pedido.fecha)
+    .forEach((pedido) => {
+      porFecha.set(
+        pedido.fecha,
+        (porFecha.get(pedido.fecha) ?? 0) + Number(pedido.total || 0)
+      );
+    });
+
+  return [...porFecha]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .slice(-limite)
+    .map(([fecha, valor]) => {
+      // La fecha viene como "2026-12-01" y se muestra como "01-12".
+      const [, mes, dia] = fecha.split("-");
+      return { id: fecha, etiqueta: `${dia}-${mes}`, valor };
+    });
+}
+
 export function productosPorCategoria(productos) {
   const conteo = new Map();
 

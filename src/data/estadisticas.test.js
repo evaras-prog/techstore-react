@@ -6,6 +6,7 @@ import {
   productosPorCategoria,
   resumenVentas,
   stockPorProducto,
+  ventasPorDia,
 } from "./estadisticas";
 
 const laptop = { codigo: "TEC001", nombre: "Laptop" };
@@ -64,6 +65,30 @@ describe("estadisticas", () => {
 
     expect(porEstado.map((e) => e.valor)).toEqual([1, 0, 1, 0]);
     expect(porEstado[1].etiqueta).toBe("En preparación");
+  });
+
+  it("suma las ventas de cada día y las ordena por fecha", () => {
+    const conFecha = [
+      { fecha: "2026-12-01", total: 500 },
+      { fecha: "2026-11-30", total: 1000 },
+      { fecha: "2026-12-01", total: 250 },
+      { total: 999 },
+    ];
+
+    expect(ventasPorDia(conFecha)).toEqual([
+      { id: "2026-11-30", etiqueta: "30-11", valor: 1000 },
+      { id: "2026-12-01", etiqueta: "01-12", valor: 750 },
+    ]);
+  });
+
+  it("conserva solo los días más recientes", () => {
+    const conFecha = [
+      { fecha: "2026-11-29", total: 1 },
+      { fecha: "2026-11-30" },
+      { fecha: "2026-12-01", total: 3 },
+    ];
+
+    expect(ventasPorDia(conFecha, 2).map((dia) => dia.valor)).toEqual([0, 3]);
   });
 
   it("cuenta los productos de cada categoría", () => {
