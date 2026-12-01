@@ -12,6 +12,7 @@ import AdminUsuarios from "./admin/AdminUsuarios";
 import AdminPedidos from "./admin/AdminPedidos";
 import AdminProductoDetalle from "./admin/AdminProductoDetalle";
 import AdminPedidoDetalle from "./admin/AdminPedidoDetalle";
+import AdminEstadisticas from "./admin/AdminEstadisticas";
 import { useAuth } from "../context/AuthContext";
 
 function Admin() {
@@ -52,6 +53,15 @@ function Admin() {
               >
                 Pedidos
               </NavLink>
+
+              {esAdministrador && (
+                  <NavLink
+                      to="/admin/estadisticas"
+                      className="list-group-item list-group-item-action"
+                  >
+                    Estadísticas
+                  </NavLink>
+              )}
 
             </div>
           </div>
@@ -97,6 +107,15 @@ function Admin() {
               <Route
                 path="pedidos/:id"
                 element={<AdminPedidoDetalle />}
+              />
+
+              <Route
+                  path="estadisticas"
+                  element={
+                    <ProtectedRoute roles={["Administrador"]}>
+                      <AdminEstadisticas />
+                    </ProtectedRoute>
+                  }
               />
 
             </Routes>

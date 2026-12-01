@@ -40,6 +40,10 @@ vi.mock("./admin/AdminPedidoDetalle", () => ({
   default: () => <div>Vista Detalle Pedido</div>,
 }));
 
+vi.mock("./admin/AdminEstadisticas", () => ({
+  default: () => <div>Vista Estadísticas</div>,
+}));
+
 function renderAdmin(ruta) {
   render(
     <MemoryRouter initialEntries={[ruta]}>
@@ -116,12 +120,24 @@ describe("Admin", () => {
     ).toBeInTheDocument();
   });
 
-  it("oculta el enlace Usuarios al vendedor", () => {
+  it("muestra las estadísticas al administrador", () => {
+    renderAdmin("/admin/estadisticas");
+
+    expect(
+      screen.getByRole("link", { name: /estadísticas/i })
+    ).toHaveAttribute("href", "/admin/estadisticas");
+    expect(screen.getByText("Vista Estadísticas")).toBeInTheDocument();
+  });
+
+  it("oculta los enlaces Usuarios y Estadísticas al vendedor", () => {
     sesion.usuario = { tipo: "Vendedor" };
     renderAdmin("/admin/productos");
 
     expect(
         screen.queryByRole("link", { name: /usuarios/i })
+    ).not.toBeInTheDocument();
+    expect(
+        screen.queryByRole("link", { name: /estadísticas/i })
     ).not.toBeInTheDocument();
 
     sesion.usuario = { tipo: "Administrador" };
