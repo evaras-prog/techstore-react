@@ -112,28 +112,36 @@ describe("AuthContext", () => {
   it("registrar crea la cuenta e inicia sesión como cliente", async () => {
     const fetchFalso = simularApi({
       token: "token-cliente",
-      nombre: "Ana Pérez",
+      nombre: "Ana",
+      apellidos: "Pérez",
       email: "ana@correo.cl",
       rol: "CLIENTE",
+      comuna: "Santiago",
     });
     renderizar();
 
     await act(async () => {
       await captura.actual.registrar({
-        nombre: "Ana Pérez",
+        nombre: "Ana",
+        apellidos: "Pérez",
         correo: "ana@correo.cl",
         password: "123456",
+        comuna: "Santiago",
       });
     });
 
     const [url, opciones] = fetchFalso.mock.calls[0];
     expect(url).toContain("/auth/registro");
     expect(JSON.parse(opciones.body)).toEqual({
-      nombre: "Ana Pérez",
+      nombre: "Ana",
+      apellidos: "Pérez",
       email: "ana@correo.cl",
       password: "123456",
+      comuna: "Santiago",
     });
     expect(captura.actual.usuario.tipo).toBe("Cliente");
+    expect(captura.actual.usuario.apellidos).toBe("Pérez");
+    expect(captura.actual.usuario.comuna).toBe("Santiago");
     expect(localStorage.getItem("token")).toBe("token-cliente");
   });
 

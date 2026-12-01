@@ -122,9 +122,14 @@ function Registro() {
 
     try {
       await registrar({
-        nombre: `${datos.nombre.trim()} ${datos.apellidos.trim()}`,
+        run: datos.run.trim(),
+        nombre: datos.nombre.trim(),
+        apellidos: datos.apellidos.trim(),
         correo: datos.correo.trim(),
         password: datos.password,
+        region: datos.region,
+        comuna: datos.comuna,
+        direccion: datos.direccion.trim(),
       });
       navigate("/");
     } catch (e) {
