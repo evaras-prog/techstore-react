@@ -101,9 +101,9 @@ La dirección de la API se puede cambiar con la variable de entorno `VITE_API_UR
 
 Resultado de la última ejecución completa:
 
-- **57 archivos de prueba y 254 pruebas, todas aprobadas.**
-- **Cobertura global:** 98,49 % en sentencias, 96,17 % en ramas, 99,25 % en funciones y
-  98,51 % en líneas.
+- **57 archivos de prueba y 255 pruebas, todas aprobadas.**
+- **Cobertura global:** 98,50 % en sentencias, 96,17 % en ramas, 99,25 % en funciones y
+  98,52 % en líneas.
 - El umbral mínimo está configurado en **90 %** para las cuatro métricas en `vite.config.js`;
   si la cobertura baja de ese valor, `npm run coverage` falla.
 

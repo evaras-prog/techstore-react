@@ -27,6 +27,17 @@ describe('pedidosService', () => {
     expect(obtenerPedidos()).toHaveLength(1);
   });
 
+  it('guarda la fecha local, aunque en UTC ya sea el día siguiente', () => {
+    vi.useFakeTimers();
+    // 1 de enero a las 23:30 en la hora del navegador.
+    vi.setSystemTime(new Date(2026, 0, 1, 23, 30));
+
+    const pedido = crearPedido({ total: 1000, items: [] });
+
+    expect(pedido.fecha).toBe('2026-01-01');
+    vi.useRealTimers();
+  });
+
   it('actualiza correctamente el estado de un pedido', () => {
     const pedido = crearPedido({
       cliente: 'Esteban Pérez',
