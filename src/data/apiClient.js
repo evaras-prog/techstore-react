@@ -21,6 +21,12 @@ export class ApiError extends Error {
     }
 }
 
+// Si la API detalla los campos inválidos, se muestran esos mensajes.
+export function mensajeDeError(error) {
+    const detalles = Object.values(error.detalles ?? {});
+    return detalles.length > 0 ? detalles.join(" ") : error.message;
+}
+
 export async function api(ruta, { metodo = "GET", cuerpo } = {}) {
     const headers = {};
     if (cuerpo !== undefined) {

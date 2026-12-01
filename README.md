@@ -42,7 +42,7 @@ El Vendedor solo ve el panel: la tienda lo redirige a `/admin/productos`.
 | Carrito | `localStorage` del navegador |
 | Pedidos | `localStorage` (pendiente de los endpoints de boletas) |
 | Estadísticas | Inventario desde la API; ventas desde los pedidos de `localStorage` |
-| Usuarios del panel | `localStorage` (pendiente de los endpoints de usuarios) |
+| Usuarios del panel | API (`/usuarios`, solo Administrador) |
 
 Mientras los pedidos no usen la API, una compra no descuenta stock en la base de datos.
 
@@ -101,9 +101,9 @@ La dirección de la API se puede cambiar con la variable de entorno `VITE_API_UR
 
 Resultado de la última ejecución completa:
 
-- **57 archivos de prueba y 255 pruebas, todas aprobadas.**
-- **Cobertura global:** 98,50 % en sentencias, 96,17 % en ramas, 99,25 % en funciones y
-  98,52 % en líneas.
+- **56 archivos de prueba y 266 pruebas, todas aprobadas.**
+- **Cobertura global:** 99,23 % en sentencias, 96,90 % en ramas, 99,23 % en funciones y
+  99,31 % en líneas.
 - El umbral mínimo está configurado en **90 %** para las cuatro métricas en `vite.config.js`;
   si la cobertura baja de ese valor, `npm run coverage` falla.
 
@@ -163,13 +163,14 @@ La rama `main` recibe los cambios mediante Pull Requests desde ramas de trabajo
 
 ## Limitaciones
 
-- Los pedidos y los usuarios del panel aún se guardan en el navegador.
+- Los pedidos aún se guardan en el navegador.
+- Un administrador que cambia su propio correo debe volver a iniciar sesión: el token identifica al usuario por su correo.
 - El pago es una simulación y no procesa información financiera.
 - El correo con el comprobante de compra es solo un mensaje en pantalla; no se envía.
 - El token se guarda en `localStorage`; en producción convendría una cookie `HttpOnly`.
 
 ## Mejoras futuras
 
-- Conectar pedidos y usuarios con la API.
+- Conectar los pedidos con la API (boletas).
 - Validar el stock al agregar productos al carrito.
 - Calcular las estadísticas de ventas desde la base de datos.

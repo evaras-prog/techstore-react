@@ -9,6 +9,7 @@ import {
   eliminarProducto,
 } from "../../data/catalogoApi";
 
+import { mensajeDeError } from "../../data/apiClient";
 import { formatoCLP } from "../../data/datos";
 import { useAuth } from "../../context/AuthContext";
 
@@ -24,12 +25,6 @@ const PRODUCTO_INICIAL = {
   oferta: false,
   precioOferta: "",
 };
-
-// Si la API detalla los campos inválidos, se muestran esos mensajes.
-function mensajeDeError(error) {
-  const detalles = Object.values(error.detalles ?? {});
-  return detalles.length > 0 ? detalles.join(" ") : error.message;
-}
 
 function AdminProductos() {
   const { usuario } = useAuth();

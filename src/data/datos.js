@@ -37,27 +37,6 @@ export const PRODUCTOS_BASE = [
   },
 ];
 
-export const USUARIOS_BASE = [
-  {
-    run: '111111111', nombre: 'Admin', apellidos: 'TechStore',
-    correo: 'admin@duoc.cl', password: '1234', tipo: 'Administrador',
-    region: 'Región Metropolitana de Santiago', comuna: 'Santiago',
-    direccion: 'Av. Providencia 1234',
-  },
-  {
-    run: '222222222', nombre: 'Vendedor', apellidos: 'TechStore',
-    correo: 'vendedor@duoc.cl', password: '1234', tipo: 'Vendedor',
-    region: 'Región Metropolitana de Santiago', comuna: 'Santiago',
-    direccion: 'Av. Providencia 1234',
-  },
-  {
-    run: '333333333', nombre: 'Cliente', apellidos: 'Demo',
-    correo: 'cliente@gmail.com', password: '1234', tipo: 'Cliente',
-    region: 'Región Metropolitana de Santiago', comuna: 'Santiago',
-    direccion: 'Av. Providencia 1234',
-  },
-];
-
 export function formatoCLP(valor) {
   return new Intl.NumberFormat('es-CL', {
     style: 'currency',
