@@ -15,6 +15,16 @@ function escribir(lista) {
   );
 }
 
+// Fecha "AAAA-MM-DD" según la hora del navegador. No se usa toISOString porque
+// entrega la fecha en UTC y en Chile, de noche, ya corresponde al día siguiente.
+function fechaDeHoy() {
+  const hoy = new Date();
+  const mes = String(hoy.getMonth() + 1).padStart(2, "0");
+  const dia = String(hoy.getDate()).padStart(2, "0");
+
+  return `${hoy.getFullYear()}-${mes}-${dia}`;
+}
+
 export function obtenerPedidos() {
   return leer();
 }
@@ -23,9 +33,7 @@ export function crearPedido(datos) {
   const pedido = {
     ...datos,
     id: `PED-${Date.now()}`,
-    fecha: new Date()
-      .toISOString()
-      .slice(0, 10),
+    fecha: fechaDeHoy(),
     estado: "Pagado",
   };
 
