@@ -9,13 +9,7 @@ import {
 
 import { formatoCLP } from "../../data/datos";
 import { useAuth } from "../../context/AuthContext";
-
-const ESTADOS_PEDIDO = [
-  "Pagado",
-  "En preparación",
-  "Enviado",
-  "Entregado",
-];
+import { ESTADOS_PEDIDO } from "../../data/estadosPedido";
 
 function AdminPedidos() {
   const { usuario } = useAuth();

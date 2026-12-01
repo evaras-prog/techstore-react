@@ -29,6 +29,7 @@ y permisos por rol.
 | Productos | Crear, ver, editar y eliminar | Listado y detalle |
 | Usuarios | Crear, ver, editar y eliminar | Sin acceso |
 | Pedidos | Ver, cambiar estado y eliminar | Listado y detalle |
+| Estadísticas | Gráficos de ventas e inventario | Sin acceso |
 
 El Vendedor solo ve el panel: la tienda lo redirige a `/admin/productos`.
 
@@ -40,6 +41,7 @@ El Vendedor solo ve el panel: la tienda lo redirige a `/admin/productos`.
 | Productos y categorías | API (`/productos`, `/categorias`) |
 | Carrito | `localStorage` del navegador |
 | Pedidos | `localStorage` (pendiente de los endpoints de boletas) |
+| Estadísticas | Inventario desde la API; ventas desde los pedidos de `localStorage` |
 | Usuarios del panel | `localStorage` (pendiente de los endpoints de usuarios) |
 
 Mientras los pedidos no usen la API, una compra no descuenta stock en la base de datos.
@@ -99,9 +101,9 @@ La dirección de la API se puede cambiar con la variable de entorno `VITE_API_UR
 
 Resultado de la última ejecución completa:
 
-- **52 archivos de prueba y 231 pruebas, todas aprobadas.**
-- **Cobertura global:** 98,35 % en sentencias, 96,19 % en ramas, 99,11 % en funciones y
-  98,38 % en líneas.
+- **55 archivos de prueba y 246 pruebas, todas aprobadas.**
+- **Cobertura global:** 98,43 % en sentencias, 96,01 % en ramas, 99,20 % en funciones y
+  98,46 % en líneas.
 - El umbral mínimo está configurado en **90 %** para las cuatro métricas en `vite.config.js`;
   si la cobertura baja de ese valor, `npm run coverage` falla.
 
@@ -117,7 +119,7 @@ src/
 ├── components/        Componentes reutilizables y control de acceso
 │                      (ProtectedRoute, RutaTienda, Navbar, ProductCard...)
 ├── pages/             Una página por ruta
-│   └── admin/         Pantallas del panel (productos, usuarios y pedidos)
+│   └── admin/         Pantallas del panel (productos, usuarios, pedidos y estadísticas)
 ├── context/           AuthContext (sesión) y CarritoContext (carrito)
 ├── hooks/             useProductos (carga del catálogo)
 ├── data/              Cliente de la API, servicios, validaciones y datos
@@ -139,6 +141,7 @@ src/
 | `/admin/productos` · `/admin/productos/:codigo` | Productos | Administrador, Vendedor |
 | `/admin/pedidos` · `/admin/pedidos/:id` | Pedidos | Administrador, Vendedor |
 | `/admin/usuarios` | Usuarios | Administrador |
+| `/admin/estadisticas` | Estadísticas | Administrador |
 
 ## Usuarios de demostración
 
@@ -169,4 +172,4 @@ La rama `main` recibe los cambios mediante Pull Requests desde ramas de trabajo
 
 - Conectar pedidos y usuarios con la API.
 - Validar el stock al agregar productos al carrito.
-- Agregar al panel un dashboard con métricas y reportes.
+- Calcular las estadísticas de ventas desde la base de datos.
