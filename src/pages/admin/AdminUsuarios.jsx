@@ -1,11 +1,12 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
+import { mensajeDeError } from "../../data/apiClient";
 import {
-  obtenerUsuarios,
+  listarUsuarios,
   crearUsuario,
   actualizarUsuario,
   eliminarUsuario,
-} from "../../data/usuariosService";
+} from "../../data/usuariosApi";
 
 import {
   validarRun,
@@ -31,15 +32,21 @@ const USUARIO_INICIAL = {
 };
 
 function AdminUsuarios() {
-  const [usuarios, setUsuarios] = useState(
-    () => obtenerUsuarios()
-  );
+  const [usuarios, setUsuarios] = useState([]);
+  const [errorCarga, setErrorCarga] = useState("");
+
+  useEffect(() => {
+    listarUsuarios()
+      .then(setUsuarios)
+      .catch(() => setErrorCarga("No se pudieron cargar los usuarios."));
+  }, []);
 
   const [formulario, setFormulario] = useState(
     USUARIO_INICIAL
   );
 
-  const [runEdicion, setRunEdicion] = useState(null);
+  // Usuario que se está editando (null cuando el formulario crea uno nuevo).
+  const [editando, setEditando] = useState(null);
 
   const [error, setError] = useState("");
   const [mensaje, setMensaje] = useState("");
@@ -64,19 +71,20 @@ function AdminUsuarios() {
   }
 
   function handleEditar(usuario) {
+    // La API nunca entrega la contraseña: se deja en blanco para no cambiarla.
     setFormulario({
       run: usuario.run,
       nombre: usuario.nombre,
       apellidos: usuario.apellidos,
       correo: usuario.correo,
-      password: usuario.password,
+      password: "",
       tipo: usuario.tipo,
       region: usuario.region,
       comuna: usuario.comuna,
       direccion: usuario.direccion,
     });
 
-    setRunEdicion(usuario.run);
+    setEditando(usuario);
 
     setError("");
     setMensaje("");
@@ -88,13 +96,13 @@ function AdminUsuarios() {
   }
 
   function handleCancelarEdicion() {
-    setRunEdicion(null);
+    setEditando(null);
     setFormulario(USUARIO_INICIAL);
     setError("");
     setMensaje("");
   }
 
-  function handleEliminar(usuario) {
+  async function handleEliminar(usuario) {
     const confirmar = window.confirm(
       `¿Deseas eliminar al usuario ${usuario.nombre} ${usuario.apellidos}?`
     );
@@ -103,20 +111,25 @@ function AdminUsuarios() {
       return;
     }
 
-    eliminarUsuario(usuario.run);
-
-    setUsuarios(obtenerUsuarios());
-
-    if (runEdicion === usuario.run) {
-      setRunEdicion(null);
-      setFormulario(USUARIO_INICIAL);
-    }
-
     setError("");
-    setMensaje("Usuario eliminado correctamente.");
+    setMensaje("");
+
+    try {
+      await eliminarUsuario(usuario.id);
+      setUsuarios(await listarUsuarios());
+
+      if (editando?.id === usuario.id) {
+        setEditando(null);
+        setFormulario(USUARIO_INICIAL);
+      }
+
+      setMensaje("Usuario eliminado correctamente.");
+    } catch (error) {
+      setError(mensajeDeError(error));
+    }
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
 
     setError("");
@@ -154,9 +167,16 @@ function AdminUsuarios() {
       return;
     }
 
-    if (!validarPassword(usuario.password)) {
+    // Al crear la contraseña es obligatoria; al editar solo se valida si se escribió.
+    const pidePassword = !editando || usuario.password !== "";
+
+    if (
+      pidePassword &&
+      (!validarPassword(usuario.password) ||
+        usuario.password.length < 6)
+    ) {
       setError(
-        "La contraseña debe tener entre 4 y 10 caracteres."
+        "La contraseña debe tener entre 6 y 10 caracteres."
       );
       return;
     }
@@ -177,9 +197,9 @@ function AdminUsuarios() {
     }
 
     try {
-      if (runEdicion) {
-        actualizarUsuario(
-          runEdicion,
+      if (editando) {
+        await actualizarUsuario(
+          editando.id,
           usuario
         );
 
@@ -187,21 +207,21 @@ function AdminUsuarios() {
           "Usuario actualizado correctamente."
         );
       } else {
-        crearUsuario(usuario);
+        await crearUsuario(usuario);
 
         setMensaje(
           "Usuario creado correctamente."
         );
       }
 
-      setUsuarios(obtenerUsuarios());
+      setUsuarios(await listarUsuarios());
 
       setFormulario(USUARIO_INICIAL);
 
-      setRunEdicion(null);
+      setEditando(null);
 
     } catch (error) {
-      setError(error.message);
+      setError(mensajeDeError(error));
     }
   }
 
@@ -219,13 +239,19 @@ function AdminUsuarios() {
         Administración de usuarios de TechStore.
       </p>
 
+      {errorCarga && (
+        <div className="alert alert-danger" role="alert">
+          {errorCarga}
+        </div>
+      )}
+
       <div className="card mb-4">
 
         <div className="card-body">
 
           <h3 className="h5 mb-3">
-            {runEdicion
-              ? `Editar usuario ${runEdicion}`
+            {editando
+              ? `Editar usuario ${editando.correo}`
               : "Nuevo usuario"}
           </h3>
 
@@ -249,7 +275,6 @@ function AdminUsuarios() {
                   value={formulario.run}
                   onChange={handleChange}
                   placeholder="123456785"
-                  disabled={runEdicion !== null}
                   required
                 />
 
@@ -332,8 +357,14 @@ function AdminUsuarios() {
                   className="form-control"
                   value={formulario.password}
                   onChange={handleChange}
-                  required
+                  required={!editando}
                 />
+
+                {editando && (
+                  <div className="form-text">
+                    Déjala en blanco para no cambiarla.
+                  </div>
+                )}
 
               </div>
 
@@ -479,12 +510,12 @@ function AdminUsuarios() {
               type="submit"
               className="btn btn-primary"
             >
-              {runEdicion
+              {editando
                 ? "Guardar cambios"
                 : "Crear usuario"}
             </button>
 
-            {runEdicion && (
+            {editando && (
               <button
                 type="button"
                 className="btn btn-secondary ms-2"
@@ -522,10 +553,10 @@ function AdminUsuarios() {
 
             {usuarios.map((usuario) => (
 
-              <tr key={usuario.run}>
+              <tr key={usuario.id}>
 
                 <td>
-                  {usuario.run}
+                  {usuario.run || "—"}
                 </td>
 
                 <td>

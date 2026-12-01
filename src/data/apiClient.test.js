@@ -5,6 +5,7 @@ import {
   ApiError,
   borrarToken,
   guardarToken,
+  mensajeDeError,
   obtenerToken,
 } from "./apiClient";
 import { simularApi } from "../testUtils";
@@ -104,5 +105,12 @@ describe("apiClient", () => {
     expect(error).toBeInstanceOf(ApiError);
     expect(error.estado).toBe(500);
     expect(error.message).toBe("Error inesperado del servidor");
+  });
+
+  it("mensajeDeError une los detalles de validación o usa el mensaje", () => {
+    expect(
+      mensajeDeError(new ApiError(400, "Datos inválidos", { a: "Falta A.", b: "Falta B." }))
+    ).toBe("Falta A. Falta B.");
+    expect(mensajeDeError(new ApiError(409, "Código repetido"))).toBe("Código repetido");
   });
 });
