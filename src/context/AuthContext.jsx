@@ -18,6 +18,10 @@ function aUsuario(respuesta) {
         correo: respuesta.email,
         rol: respuesta.rol,
         tipo: TIPOS[respuesta.rol],
+        apellidos: respuesta.apellidos,
+        region: respuesta.region,
+        comuna: respuesta.comuna,
+        direccion: respuesta.direccion,
     };
 }
 
@@ -66,10 +70,10 @@ export function AuthProvider({ children }) {
         return nuevo;
     };
 
-    const registrar = async ({ nombre, correo, password }) => {
+    const registrar = async ({ correo, ...datos }) => {
         const respuesta = await api("/auth/registro", {
             metodo: "POST",
-            cuerpo: { nombre, email: correo, password },
+            cuerpo: { ...datos, email: correo },
         });
         const nuevo = guardarSesion(respuesta);
         setUsuario(nuevo);

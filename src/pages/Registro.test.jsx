@@ -175,9 +175,14 @@ describe("Registro", () => {
 
     await waitFor(() => {
       expect(mockRegistrar).toHaveBeenCalledWith({
-        nombre: "Victor Cortez",
+        run: "111111111",
+        nombre: "Victor",
+        apellidos: "Cortez",
         correo: "victor@duoc.cl",
         password: "123456",
+        region: primeraRegion.region,
+        comuna: primeraComuna,
+        direccion: "Alameda 123",
       });
       expect(mockNavigate).toHaveBeenCalledWith("/");
     });
