@@ -3,7 +3,7 @@ import { MemoryRouter } from 'react-router-dom';
 import CompraExitosa from './CompraExitosa';
 
 const pedido = {
-  id: 'PED-123',
+  id: 123,
   fecha: '2026-10-18',
   cliente: 'Ana Pérez',
   correo: 'ana@correo.cl',
@@ -13,7 +13,7 @@ const pedido = {
   region: '',
   comuna: '',
   items: [
-    { codigo: 'TEC001', nombre: 'Laptop Ultrabook Pro', cantidad: 2, precioUnitario: 100000 },
+    { productoId: 1, nombre: 'Laptop Ultrabook Pro', cantidad: 2, precioUnitario: 100000 },
   ],
 };
 
@@ -26,7 +26,7 @@ describe('CompraExitosa', () => {
     );
 
     expect(screen.getByText(/¡Compra exitosa!/)).toBeInTheDocument();
-    expect(screen.getByText('PED-123')).toBeInTheDocument();
+    expect(screen.getByText('123')).toBeInTheDocument();
     expect(screen.getByText('Laptop Ultrabook Pro')).toBeInTheDocument();
     expect(screen.getByText('Retiro en tienda')).toBeInTheDocument();
   });

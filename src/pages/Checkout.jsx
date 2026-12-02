@@ -6,8 +6,8 @@ import { formatoCLP } from '../data/datos';
 import { regionesComunas, obtenerComunas } from '../data/regiones';
 import { validarCheckout } from '../data/validacionesCheckout';
 import { procesarPago } from '../data/pagoService';
-import { crearPedido } from '../data/pedidosService';
-import { descontarStock } from '../data/productosService';
+import { mensajeDeError } from '../data/apiClient';
+import { crearPedido } from '../data/boletasApi';
 import CampoFormulario from '../components/CampoFormulario';
 
 function Checkout() {
@@ -26,6 +26,25 @@ function Checkout() {
     tarjeta: '',
   });
   const [errores, setErrores] = useState({});
+  const [errorCompra, setErrorCompra] = useState('');
+  const [enviando, setEnviando] = useState(false);
+
+  if (items.length > 0 && !usuario) {
+    return (
+      <div className="container py-4">
+        <h1 className="mb-4">Checkout</h1>
+        <div className="alert alert-warning">
+          Inicia sesión para completar tu compra.
+        </div>
+        <Link to="/login" className="btn btn-primary me-2">
+          Iniciar sesión
+        </Link>
+        <Link to="/registro" className="btn btn-outline-primary">
+          Crear cuenta
+        </Link>
+      </div>
+    );
+  }
 
   if (items.length === 0) {
     return (
@@ -48,8 +67,9 @@ function Checkout() {
     }
   };
 
-  const manejarEnvio = (e) => {
+  const manejarEnvio = async (e) => {
     e.preventDefault();
+    setErrorCompra('');
 
     const nuevosErrores = validarCheckout(datos);
     setErrores(nuevosErrores);
@@ -63,27 +83,31 @@ function Checkout() {
       return;
     }
 
-    const despacho = datos.entrega === 'despacho';
-    const pedido = crearPedido({
-      cliente: `${datos.nombre} ${datos.apellidos}`,
-      correo: datos.correo,
-      total,
-      entrega: datos.entrega,
-      direccion: despacho ? datos.direccion : '',
-      region: despacho ? datos.region : '',
-      comuna: despacho ? datos.comuna : '',
-      items: items.map((i) => ({
-        codigo: i.codigo,
-        nombre: i.nombre,
-        cantidad: i.cantidad,
-        precioUnitario: i.oferta ? i.precioOferta : i.precio,
-      })),
-    });
+    // La API registra la boleta, calcula el total y descuenta el stock.
+    setEnviando(true);
+    try {
+      const boleta = await crearPedido(items);
+      const despacho = datos.entrega === 'despacho';
 
-
-    descontarStock(items);
-    vaciar();
-    navigate('/compra-exitosa', { state: { pedido } });
+      vaciar();
+      navigate('/compra-exitosa', {
+        state: {
+          pedido: {
+            ...boleta,
+            // La API no guarda estos datos: se muestran solo en esta pantalla.
+            cliente: `${datos.nombre} ${datos.apellidos}`,
+            correo: datos.correo,
+            entrega: datos.entrega,
+            direccion: despacho ? datos.direccion : '',
+            region: despacho ? datos.region : '',
+            comuna: despacho ? datos.comuna : '',
+          },
+        },
+      });
+    } catch (error) {
+      setErrorCompra(mensajeDeError(error));
+      setEnviando(false);
+    }
   };
 
   return (
@@ -226,7 +250,17 @@ function Checkout() {
               Para simular un pago rechazado, usa una tarjeta que termine en 0000.
             </div>
 
-            <button type="submit" className="btn btn-success btn-lg w-100">
+            {errorCompra && (
+              <div className="alert alert-danger" role="alert">
+                {errorCompra}
+              </div>
+            )}
+
+            <button
+              type="submit"
+              className="btn btn-success btn-lg w-100"
+              disabled={enviando}
+            >
               Pagar {formatoCLP(total)}
             </button>
           </form>

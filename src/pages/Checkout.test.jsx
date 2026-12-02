@@ -1,18 +1,14 @@
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import Checkout from './Checkout';
 import CompraExitosa from './CompraExitosa';
 import PagoFallido from './PagoFallido';
 import { AuthProvider } from '../context/AuthContext';
 import { CarritoProvider } from '../context/CarritoContext';
-import { obtenerProductos } from '../data/productosService';
-import { sembrarSesion } from '../testUtils';
-
-function stockDe(codigo) {
-  return obtenerProductos().find((p) => p.codigo === codigo).stock;
-}
+import { boletaDeApi, sembrarSesion, simularRutas } from '../testUtils';
 
 const producto = {
+  id: 1,
   codigo: 'TEC001',
   nombre: 'Laptop Ultrabook Pro',
   precio: 100000,
@@ -23,6 +19,7 @@ const producto = {
 };
 
 const productoEnOferta = {
+  id: 3,
   codigo: 'TEC003',
   nombre: 'Audífonos Noise Pro',
   precio: 129990,
@@ -31,6 +28,30 @@ const productoEnOferta = {
   imagen: '/img/audifonos.jpg',
   cantidad: 1,
 };
+
+const CLIENTE = {
+  nombre: 'Ana',
+  apellidos: 'Pérez',
+  correo: 'ana@correo.cl',
+  direccion: 'Av. Providencia 1234',
+  region: 'Región Metropolitana de Santiago',
+  comuna: 'Santiago',
+  tipo: 'Cliente',
+};
+
+// Inicia sesión como cliente y simula /boletas; el resto de rutas devuelve 404.
+function prepararApi(boleta = { estado: 201, datos: boletaDeApi() }) {
+  sembrarSesion(CLIENTE);
+  return simularRutas({
+    'POST /auth/refresh': {
+      token: 'token-renovado',
+      nombre: 'Ana',
+      email: 'ana@correo.cl',
+      rol: 'CLIENTE',
+    },
+    'POST /boletas': boleta,
+  });
+}
 
 function renderCheckout() {
   return render(
@@ -68,40 +89,38 @@ function presionarPagar() {
   fireEvent.click(screen.getByRole('button', { name: /pagar/i }));
 }
 
+function solicitudesA(fetchFalso, ruta) {
+  return fetchFalso.mock.calls.filter(([url]) => url.endsWith(ruta));
+}
+
 describe('Checkout', () => {
   beforeEach(() => {
     localStorage.clear();
   });
 
-      it('completa una compra con retiro en tienda y un producto en oferta', () => {
-        localStorage.setItem('carrito', JSON.stringify([productoEnOferta]));
-        renderCheckout();
+  it('registra la compra en la API enviando solo producto y cantidad', async () => {
+    localStorage.setItem('carrito', JSON.stringify([{ ...productoEnOferta, cantidad: 2 }]));
+    const fetchFalso = prepararApi();
+    renderCheckout();
 
     fireEvent.click(screen.getByLabelText('Retiro en tienda'));
-    escribir('Nombre', 'Ana');
-    escribir('Apellidos', 'Pérez');
-    escribir('Correo', 'ana@correo.cl');
     escribir('Número de tarjeta', '4111 1111 1111 1111');
     presionarPagar();
 
-    expect(screen.getByText(/¡Compra exitosa!/)).toBeInTheDocument();
-    const [pedido] = JSON.parse(localStorage.getItem('pedidosAdmin'));
-    expect(pedido.entrega).toBe('retiro');
-    expect(pedido.direccion).toBe('');
-    expect(pedido.items[0].precioUnitario).toBe(99990);
+    expect(await screen.findByText(/¡Compra exitosa!/)).toBeInTheDocument();
+    const [[, opciones]] = solicitudesA(fetchFalso, '/boletas');
+    expect(opciones.method).toBe('POST');
+    expect(JSON.parse(opciones.body)).toEqual({
+      detalles: [{ productoId: 3, cantidad: 2 }],
+    });
+    // El total y los precios los entrega la API.
+    expect(screen.getByText('Retiro en tienda')).toBeInTheDocument();
+    expect(screen.getByText('Teclado Mechanical K')).toBeInTheDocument();
   });
 
   it('autocompleta los datos del formulario cuando hay sesión iniciada', () => {
     localStorage.setItem('carrito', JSON.stringify([producto]));
-    sembrarSesion({
-      nombre: 'Ana',
-      apellidos: 'Pérez',
-      correo: 'ana@correo.cl',
-      direccion: 'Av. Providencia 1234',
-      region: 'Región Metropolitana de Santiago',
-      comuna: 'Santiago',
-      tipo: 'Cliente',
-    });
+    prepararApi();
     renderCheckout();
 
     expect(screen.getByLabelText('Nombre')).toHaveValue('Ana');
@@ -109,8 +128,18 @@ describe('Checkout', () => {
     expect(screen.getByLabelText('Comuna')).toHaveValue('Santiago');
   });
 
+  it('pide iniciar sesión si el visitante tiene productos en el carrito', () => {
+    localStorage.setItem('carrito', JSON.stringify([producto]));
+    renderCheckout();
+
+    expect(screen.getByText('Inicia sesión para completar tu compra.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Iniciar sesión' })).toHaveAttribute('href', '/login');
+    expect(screen.queryByRole('button', { name: /pagar/i })).not.toBeInTheDocument();
+  });
+
   it('limpia la comuna al cambiar la región', () => {
     localStorage.setItem('carrito', JSON.stringify([producto]));
+    prepararApi();
     renderCheckout();
 
     escribir('Región', 'Región Metropolitana de Santiago');
@@ -130,8 +159,11 @@ describe('Checkout', () => {
 
   it('muestra errores de validación al enviar el formulario vacío', () => {
     localStorage.setItem('carrito', JSON.stringify([producto]));
+    prepararApi();
     renderCheckout();
 
+    escribir('Nombre', '');
+    escribir('Número de tarjeta', '');
     presionarPagar();
 
     expect(screen.getByText('Ingresa tu nombre.')).toBeInTheDocument();
@@ -142,6 +174,7 @@ describe('Checkout', () => {
 
   it('oculta los campos de dirección al elegir retiro en tienda', () => {
     localStorage.setItem('carrito', JSON.stringify([producto]));
+    prepararApi();
     renderCheckout();
 
     expect(screen.getByLabelText('Dirección')).toBeInTheDocument();
@@ -151,48 +184,49 @@ describe('Checkout', () => {
     expect(screen.queryByLabelText('Dirección')).not.toBeInTheDocument();
   });
 
-  it('completa la compra con una tarjeta aprobada y vacía el carrito', () => {
+  it('completa la compra con una tarjeta aprobada y vacía el carrito', async () => {
     localStorage.setItem('carrito', JSON.stringify([producto]));
+    prepararApi();
     renderCheckout();
 
     completarFormulario('4111 1111 1111 1111');
     presionarPagar();
 
-    expect(screen.getByText(/¡Compra exitosa!/)).toBeInTheDocument();
+    expect(await screen.findByText(/¡Compra exitosa!/)).toBeInTheDocument();
     expect(JSON.parse(localStorage.getItem('carrito'))).toEqual([]);
-    expect(JSON.parse(localStorage.getItem('pedidosAdmin'))).toHaveLength(1);
+    expect(screen.getByText('5')).toBeInTheDocument();
   });
 
-  it('rechaza una tarjeta terminada en 0000 y conserva el carrito', () => {
+  it('rechaza una tarjeta terminada en 0000, conserva el carrito y no llama a la API', async () => {
     localStorage.setItem('carrito', JSON.stringify([producto]));
+    const fetchFalso = prepararApi();
     renderCheckout();
 
     completarFormulario('4111 1111 1111 0000');
     presionarPagar();
 
-    expect(screen.getByText(/No se pudo realizar el pago/)).toBeInTheDocument();
+    expect(await screen.findByText(/No se pudo realizar el pago/)).toBeInTheDocument();
     expect(JSON.parse(localStorage.getItem('carrito'))).toHaveLength(1);
+    expect(solicitudesA(fetchFalso, '/boletas')).toHaveLength(0);
   });
 
-    it('descuenta del stock las unidades compradas cuando el pago es aprobado', () => {
-    const stockInicial = stockDe('TEC001');
-    localStorage.setItem('carrito', JSON.stringify([{ ...producto, cantidad: 2 }]));
+  it('muestra el error de la API (stock insuficiente) y conserva el carrito', async () => {
+    localStorage.setItem('carrito', JSON.stringify([producto]));
+    prepararApi({
+      estado: 409,
+      datos: { mensaje: 'Stock insuficiente para: Laptop Ultrabook Pro' },
+    });
     renderCheckout();
 
     completarFormulario('4111 1111 1111 1111');
     presionarPagar();
 
-    expect(stockDe('TEC001')).toBe(stockInicial - 2);
-  });
-
-  it('no descuenta stock cuando el pago es rechazado', () => {
-    const stockInicial = stockDe('TEC001');
-    localStorage.setItem('carrito', JSON.stringify([{ ...producto, cantidad: 2 }]));
-    renderCheckout();
-
-    completarFormulario('4111 1111 1111 0000');
-    presionarPagar();
-
-    expect(stockDe('TEC001')).toBe(stockInicial);
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Stock insuficiente para: Laptop Ultrabook Pro'
+    );
+    expect(JSON.parse(localStorage.getItem('carrito'))).toHaveLength(1);
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: /pagar/i })).toBeEnabled()
+    );
   });
 });
