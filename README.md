@@ -28,7 +28,7 @@ y permisos por rol.
 |---|---|---|
 | Productos | Crear, ver, editar y eliminar | Listado y detalle |
 | Usuarios | Crear, ver, editar y eliminar | Sin acceso |
-| Pedidos | Ver, cambiar estado y eliminar | Listado y detalle |
+| Pedidos | Listado y detalle (solo lectura) | Listado y detalle |
 | Estadísticas | Gráficos de ventas e inventario | Sin acceso |
 
 El Vendedor solo ve el panel: la tienda lo redirige a `/admin/productos`.
@@ -40,11 +40,11 @@ El Vendedor solo ve el panel: la tienda lo redirige a `/admin/productos`.
 | Autenticación y sesión | API (`/auth`) |
 | Productos y categorías | API (`/productos`, `/categorias`) |
 | Carrito | `localStorage` del navegador |
-| Pedidos | `localStorage` (pendiente de los endpoints de boletas) |
-| Estadísticas | Inventario desde la API; ventas desde los pedidos de `localStorage` |
+| Compra y pedidos | API (`/boletas`): el checkout registra la compra y descuenta el stock |
+| Estadísticas | API: inventario (`/productos`) y ventas (`/boletas`) |
 | Usuarios del panel | API (`/usuarios`, solo Administrador) |
 
-Mientras los pedidos no usen la API, una compra no descuenta stock en la base de datos.
+Para comprar hay que iniciar sesión (Cliente o Administrador). El total y los precios los calcula la API, que responde 409 si no hay stock suficiente.
 
 ## Tecnologías
 
@@ -101,9 +101,9 @@ La dirección de la API se puede cambiar con la variable de entorno `VITE_API_UR
 
 Resultado de la última ejecución completa:
 
-- **56 archivos de prueba y 266 pruebas, todas aprobadas.**
-- **Cobertura global:** 99,23 % en sentencias, 96,90 % en ramas, 99,23 % en funciones y
-  99,31 % en líneas.
+- **55 archivos de prueba y 254 pruebas, todas aprobadas.**
+- **Cobertura global:** 99,32 % en sentencias, 96,39 % en ramas, 100 % en funciones y
+  99,27 % en líneas.
 - El umbral mínimo está configurado en **90 %** para las cuatro métricas en `vite.config.js`;
   si la cobertura baja de ese valor, `npm run coverage` falla.
 
@@ -163,7 +163,8 @@ La rama `main` recibe los cambios mediante Pull Requests desde ramas de trabajo
 
 ## Limitaciones
 
-- Los pedidos aún se guardan en el navegador.
+- La boleta de la API guarda solo comprador, fecha, total y productos: no hay estado de pedido ni eliminación, y los datos de entrega se muestran solo al terminar la compra.
+- Un cliente no puede consultar sus compras pasadas: la API solo permite listarlas al Administrador y al Vendedor.
 - Un administrador que cambia su propio correo debe volver a iniciar sesión: el token identifica al usuario por su correo.
 - El pago es una simulación y no procesa información financiera.
 - El correo con el comprobante de compra es solo un mensaje en pantalla; no se envía.
@@ -171,6 +172,6 @@ La rama `main` recibe los cambios mediante Pull Requests desde ramas de trabajo
 
 ## Mejoras futuras
 
-- Conectar los pedidos con la API (boletas).
+- Agregar a la API el estado del pedido, los datos de entrega y las compras de cada cliente.
 - Validar el stock al agregar productos al carrito.
-- Calcular las estadísticas de ventas desde la base de datos.
+- Calcular las estadísticas en la API en lugar de en el navegador.

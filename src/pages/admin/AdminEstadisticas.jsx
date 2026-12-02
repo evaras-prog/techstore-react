@@ -1,18 +1,18 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import EstadoCarga from "../../components/EstadoCarga";
 import GraficoBarras from "../../components/GraficoBarras";
 import GraficoColumnas from "../../components/GraficoColumnas";
 import GraficoDona from "../../components/GraficoDona";
 import { formatoCLP } from "../../data/datos";
-import { obtenerPedidos } from "../../data/pedidosService";
+import { listarPedidos } from "../../data/boletasApi";
 import {
   esStockCritico,
-  pedidosPorEstado,
   productosMasVendidos,
   productosPorCategoria,
   resumenVentas,
   stockPorProducto,
+  unidadesPorCategoria,
   ventasPorDia,
 } from "../../data/estadisticas";
 import { useProductos } from "../../hooks/useProductos";
@@ -31,9 +31,16 @@ function Indicador({ titulo, valor }) {
 }
 
 function AdminEstadisticas() {
-  // Los productos vienen de la API; los pedidos, del navegador.
+  // Productos y pedidos (boletas) vienen de la API.
   const { productos, cargando, error } = useProductos();
-  const [pedidos] = useState(() => obtenerPedidos());
+  const [pedidos, setPedidos] = useState([]);
+  const [errorVentas, setErrorVentas] = useState("");
+
+  useEffect(() => {
+    listarPedidos()
+      .then(setPedidos)
+      .catch(() => setErrorVentas("No se pudieron cargar las ventas."));
+  }, []);
 
   const ventas = resumenVentas(pedidos);
   const criticos = productos.filter(esStockCritico);
@@ -45,8 +52,14 @@ function AdminEstadisticas() {
 
       <h3 className="h5 mt-4">Ventas</h3>
       <p className="small text-muted">
-        Considera los pedidos guardados en este navegador.
+        Considera todos los pedidos registrados en la API.
       </p>
+
+      {errorVentas && (
+        <div className="alert alert-danger" role="alert">
+          {errorVentas}
+        </div>
+      )}
 
       <div className="row g-3 mb-3">
         <Indicador titulo="Total vendido" valor={formatoCLP(ventas.totalVendido)} />
@@ -73,10 +86,10 @@ function AdminEstadisticas() {
         </div>
         <div className="col-12 col-lg-6">
           <GraficoDona
-            titulo="Pedidos por estado"
-            datos={pedidosPorEstado(pedidos)}
-            unidad="pedidos"
-            mensajeVacio="Todavía no hay pedidos."
+            titulo="Unidades vendidas por categoría"
+            datos={unidadesPorCategoria(pedidos, productos)}
+            unidad="unidades"
+            mensajeVacio="Todavía no hay ventas registradas."
           />
         </div>
       </div>

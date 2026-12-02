@@ -55,7 +55,7 @@ function CompraExitosa() {
               </thead>
               <tbody>
                 {pedido.items.map((i) => (
-                  <tr key={i.codigo}>
+                  <tr key={i.productoId}>
                     <td>{i.nombre}</td>
                     <td className="text-end">{i.cantidad}</td>
                     <td className="text-end">{formatoCLP(i.precioUnitario)}</td>

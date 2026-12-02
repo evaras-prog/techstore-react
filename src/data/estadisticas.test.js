@@ -1,16 +1,16 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  pedidosPorEstado,
   productosMasVendidos,
   productosPorCategoria,
   resumenVentas,
   stockPorProducto,
+  unidadesPorCategoria,
   ventasPorDia,
 } from "./estadisticas";
 
-const laptop = { codigo: "TEC001", nombre: "Laptop" };
-const mouse = { codigo: "TEC007", nombre: "Mouse" };
+const laptop = { codigo: "TEC001", productoId: 1, nombre: "Laptop" };
+const mouse = { codigo: "TEC007", productoId: 7, nombre: "Mouse" };
 
 const pedidos = [
   {
@@ -51,8 +51,8 @@ describe("estadisticas", () => {
 
   it("ordena los productos más vendidos sumando todos los pedidos", () => {
     expect(productosMasVendidos(pedidos)).toEqual([
-      { id: "TEC007", etiqueta: "Mouse", valor: 5 },
-      { id: "TEC001", etiqueta: "Laptop", valor: 1 },
+      { id: 7, etiqueta: "Mouse", valor: 5 },
+      { id: 1, etiqueta: "Laptop", valor: 1 },
     ]);
   });
 
@@ -60,11 +60,32 @@ describe("estadisticas", () => {
     expect(productosMasVendidos(pedidos, 1)).toHaveLength(1);
   });
 
-  it("cuenta los pedidos de cada estado, incluidos los que están en cero", () => {
-    const porEstado = pedidosPorEstado(pedidos);
+  it("suma las unidades vendidas de cada categoría", () => {
+    const productos = [
+      { id: 1, categoria: "Computación" },
+      { id: 7, categoria: "Accesorios" },
+    ];
 
-    expect(porEstado.map((e) => e.valor)).toEqual([1, 0, 1, 0]);
-    expect(porEstado[1].etiqueta).toBe("En preparación");
+    expect(unidadesPorCategoria(pedidos, productos)).toEqual([
+      { id: "Accesorios", etiqueta: "Accesorios", valor: 5 },
+      { id: "Computación", etiqueta: "Computación", valor: 1 },
+    ]);
+  });
+
+  it("agrupa en Otras las categorías que exceden el límite y usa Sin categoría", () => {
+    const productos = [
+      { id: 1, categoria: "Computación" },
+      { id: 7, categoria: "Accesorios" },
+    ];
+    const sinCatalogo = [{ items: [{ productoId: 99, cantidad: 4 }] }];
+
+    expect(unidadesPorCategoria(sinCatalogo, productos)).toEqual([
+      { id: "Sin categoría", etiqueta: "Sin categoría", valor: 4 },
+    ]);
+    expect(unidadesPorCategoria(pedidos, productos, 1)).toEqual([
+      { id: "Accesorios", etiqueta: "Accesorios", valor: 5 },
+      { id: "Otras", etiqueta: "Otras", valor: 1 },
+    ]);
   });
 
   it("suma las ventas de cada día y las ordena por fecha", () => {
